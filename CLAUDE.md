@@ -42,15 +42,15 @@ Copy `.env.template` to `.env.local` (never commit it):
 
 ### Routes (`app/`)
 
-| Route                | Purpose                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------ |
-| `/`                  | Home / landing                                                                       |
-| `/biblioteca`        | Game library (async fetch of games from Supabase) see `references\implemented-games.md`                                  |
-| `/juegos/[id]`       | Game detail page + leaderboard                                                       |
-| `/juegos/[id]/jugar` | Player (`GamePlayer` + `GameCanvas`); `actions.ts` has the `saveScore` server action |
-| `/salon`             | Hall of Fame (global top scores)                                                     |
-| `/acerca`            | About + contact form (`actions.ts` sends the email via Resend)                       |
-| `/acceso`            | Sign-in / sign-up form (client-side session only for now)                            |
+| Route                | Purpose                                                                                 |
+| -------------------- | --------------------------------------------------------------------------------------- |
+| `/`                  | Home / landing                                                                          |
+| `/biblioteca`        | Game library (async fetch of games from Supabase) see `references\implemented-games.md` |
+| `/juegos/[id]`       | Game detail page + leaderboard                                                          |
+| `/juegos/[id]/jugar` | Player (`GamePlayer` + `GameCanvas`); `actions.ts` has the `saveScore` server action    |
+| `/salon`             | Hall of Fame (global top scores)                                                        |
+| `/acerca`            | About + contact form (`actions.ts` sends the email via Resend)                          |
+| `/acceso`            | Sign-in / sign-up form (client-side session only for now)                               |
 
 ### Data layer (Supabase)
 
@@ -85,6 +85,7 @@ Other specs: `01` UI screens MVP, `02` home, `03` about + Resend contact, `04` S
 - `references/templates/`: original HTML/JSX design templates for the screens.
 - `references/started-games/`: starter code for porting (`02-asteroids`, `03-tetris`, `04-arkanoid`).
 - `references/source-assets/`: raw assets for from-scratch games (e.g. `snake-assets`).
+- `references/game-suggestions-todo.md`: To Do de juegos sugeridos por el subagente `game-planner` (lo mantiene el agente).
 - `demos/`: standalone demo components.
 
 ## Skills and tooling
@@ -95,6 +96,16 @@ Project skills live in `.claude/skills/` (copies of `spec` and `spec-impl` also 
 - `/spec-impl <spec>`: implements an **approved** spec.
 - `/add-game <references/started-games folder or description>`: writes the spec for porting or creating a game (engine, registry, `games` row, cover, leaderboard). Writes no code; run `/spec-impl` afterwards. Ships `integration-checklist.md`, `porting-guide.md` and `spec-template.md`.
 - `/frontend-design`: see below.
+
+### Subagents
+
+Project subagents live in `.claude/agents/`:
+
+- `game-planner` (`.claude/agents/game-planner.md`): plans and decides which new game fits the platform. Use it when you want ideas or to pick the next game to add (e.g. "usa game-planner para sugerir el próximo juego").
+  - Returns 3 scored candidates, one recommendation and a ready-to-use `/add-game <description>` line.
+  - Has its own versioned memory in `.claude/agent-memory/game-planner/` (what it suggested, what you approved or rejected) so it does not repeat ideas.
+  - Logs every suggestion in `references/game-suggestions-todo.md` (sections `Pendientes`, `En spec / Implementados`, `Rechazados`); it keeps that file in sync, so don't reorder it by hand without telling the agent.
+  - Only writes that To Do and its own memory. It writes no specs or code and never writes to Supabase (read-only). Suggested flow: `game-planner` → `/add-game` → review spec (`Aprobado`) → `/spec-impl`.
 
 Hook (`.claude/settings.json`): after every `Write|Edit|MultiEdit`, `.claude/hooks/format-and-lint.mjs` runs Prettier and ESLint on the touched file (skips `node_modules`, `.next`, `references`, `.claude`).
 
