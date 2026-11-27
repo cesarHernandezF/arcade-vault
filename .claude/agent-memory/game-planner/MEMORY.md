@@ -1,0 +1,1 @@
+- [Registro de sugerencias](suggestions-log.md) — 23 ideas sugeridas (recomendado: torreta-orbital), grupos solapados, decisiones y huecos de categoría/color
