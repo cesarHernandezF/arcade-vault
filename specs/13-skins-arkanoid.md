@@ -201,22 +201,22 @@ El texto del overlay se mide contra el fondo: el velo de cada skin compuesto sob
 
 **`clasico`** (fondo `#000000`, `L = 0.0000` ≤ 0.0109). Los colores de los sprites son el **tono medio estimado** de cada sprite; el paso 0 los mide con `getImageData` y actualiza la tabla si difieren.
 
-| Par                                              | Ratio   | Mínimo | Cumple                                             |
-| ------------------------------------------------ | ------- | ------ | -------------------------------------------------- |
-| Ladrillo `red` (≈ `#b8323c`) / fondo             | 3.56:1  | 3:1    | Sí                                                 |
-| Ladrillo `magenta` violeta (≈ `#7846c8`) / fondo | 3.51:1  | 3:1    | Sí                                                 |
-| Ladrillo `green` azul (≈ `#3c78dc`) / fondo      | 4.91:1  | 3:1    | Sí                                                 |
-| Ladrillo `hotpink` naranja (≈ `#e6782d`) / fondo | 7.09:1  | 3:1    | Sí                                                 |
-| Ladrillo `cyan` turquesa (≈ `#3cb48c`) / fondo   | 8.10:1  | 3:1    | Sí                                                 |
-| Ladrillo `yellow` (≈ `#dcb43c`) / fondo          | 10.64:1 | 3:1    | Sí                                                 |
-| Ladrillo `gray` piedra (≈ `#50506a`) / fondo     | 2.70:1  | 3:1    | **No**: excepción aceptada (ver Decisions y Risks) |
-| Paleta (≈ `#d2d2dc`) / fondo                     | 13.99:1 | 3:1    | Sí                                                 |
-| Pelota y vidas (≈ `#c8c8d2`) / fondo             | 12.65:1 | 3:1    | Sí                                                 |
-| HUD y títulos `#ffffff` / fondo                  | 21.00:1 | 4.5:1  | Sí                                                 |
-| Puntaje blanco al 80 % (≈ `#cccccc`) / fondo     | 13.08:1 | 4.5:1  | Sí                                                 |
-| Pista blanco al 65 % (≈ `#a6a6a6`) / fondo       | 8.63:1  | 4.5:1  | Sí                                                 |
+| Par                                                   | Ratio   | Mínimo | Cumple                                             |
+| ----------------------------------------------------- | ------- | ------ | -------------------------------------------------- |
+| Ladrillo `red` (medido `#a42b3f`) / fondo             | 3.00:1  | 3:1    | Sí (en el límite)                                  |
+| Ladrillo `magenta` violeta (medido `#5c2ec6`) / fondo | 2.66:1  | 3:1    | **No**: excepción aceptada (ver Decisions y Risks) |
+| Ladrillo `green` azul (medido `#498ed5`) / fondo      | 6.11:1  | 3:1    | Sí                                                 |
+| Ladrillo `hotpink` naranja (medido `#d06525`) / fondo | 5.57:1  | 3:1    | Sí                                                 |
+| Ladrillo `cyan` turquesa (medido `#49ab8d`) / fondo   | 7.49:1  | 3:1    | Sí                                                 |
+| Ladrillo `yellow` (medido `#b69b45`) / fondo          | 7.76:1  | 3:1    | Sí                                                 |
+| Ladrillo `gray` piedra (medido `#40404c`) / fondo     | 2.06:1  | 3:1    | **No**: excepción aceptada (ver Decisions y Risks) |
+| Paleta (medido `#aa979c`) / fondo                     | 7.62:1  | 3:1    | Sí                                                 |
+| Pelota y vidas (medido `#9897a0`) / fondo             | 7.27:1  | 3:1    | Sí                                                 |
+| HUD y títulos `#ffffff` / fondo                       | 21.00:1 | 4.5:1  | Sí                                                 |
+| Puntaje blanco al 80 % (≈ `#cccccc`) / fondo          | 13.08:1 | 4.5:1  | Sí                                                 |
+| Pista blanco al 65 % (≈ `#a6a6a6`) / fondo            | 8.63:1  | 4.5:1  | Sí                                                 |
 
-Mínimas: entidades 3.51:1 (2.70:1 con la excepción de `gray`), texto 8.63:1 (pista).
+Mínimas: entidades 3.00:1 (`red`; 2.66:1 y 2.06:1 con las excepciones de `magenta` y `gray`), texto 8.63:1 (pista). Valores medidos en el paso 0 con `getImageData` (media de los píxeles opacos de cada sprite).
 
 **`neon`** (fondo `#0a0a0f`, `L = 0.0031` ≤ 0.0109). La ratio de los ladrillos es la de su borde (`stroke`), que es lo que define el contorno.
 
@@ -289,7 +289,7 @@ En Arkanoid el color del ladrillo **no indica un tipo ni un estado**: todos se r
 
 - [ ] El fondo del canvas de cada skin tiene luminancia relativa ≤ 0.0109 (`#1a1a24`): `#000000`, `#0a0a0f` y `#070a12`.
 - [ ] En `neon` y `retro`, ladrillos, paleta, pelota e iconos de vidas tienen contraste ≥ 3:1 contra el fondo (tablas de contraste, incluido el peor caso con scanlines en `retro`).
-- [ ] En `clasico`, todos los sprites medidos en el paso 0 tienen contraste ≥ 3:1 salvo, como mucho, el ladrillo `gray`, que queda documentado como excepción.
+- [ ] En `clasico`, todos los sprites medidos en el paso 0 tienen contraste ≥ 3:1 salvo los ladrillos `gray` y `magenta` (violeta), que quedan documentados como excepciones.
 - [ ] El texto del HUD (`Score:`, `Nivel:`), los títulos de los overlays, el puntaje y la pista tienen contraste ≥ 4.5:1 contra el fondo en las tres skins, incluido el peor caso con scanlines en `retro`.
 - [ ] En `retro`, en cada nivel, dos filas adyacentes de ladrillos nunca comparten a la vez intensidad y estilo (macizo o hueco).
 
@@ -355,7 +355,7 @@ En Arkanoid el color del ladrillo **no indica un tipo ni un estado**: todos se r
 - **No:** copiar la estética de una recreativa o consola comercial concreta. La skin es un estilo genérico de monitor de fósforo.
 - **Sí:** el velo del overlay pasa a ser token de la skin, con el tono del fondo en `neon` y `retro`. Un velo negro puro sobre el fondo azulado de `retro` se vería como una mancha gris; con su propio tono el overlay compuesto sobre el fondo queda igual al fondo.
 - **Sí:** el bucle sigue esperando al spritesheet también en `neon` y `retro`. Mantiene el arranque de SPEC 08 y permite volver a `clasico` en caliente sin cargas pendientes.
-- **Sí:** aceptar el ladrillo `gray` de `clasico` por debajo de 3:1 (estimado 2.70:1) si la medición del paso 0 lo confirma. `clasico` debe ser idéntico al original; `neon` (6.28:1) y `retro` (3.39:1 en el peor caso) lo corrigen.
+- **Sí (medido en el paso 0, 2026-12-07):** aceptar los ladrillos `gray` (2.06:1) y `magenta` violeta (2.66:1) de `clasico` por debajo de 3:1. El promedio incluye el biselado oscuro; la mayor parte del ladrillo es más clara. `clasico` debe ser idéntico al original; `neon` (6.28:1) y `retro` (3.39:1 en el peor caso) lo corrigen.
 - **Sí:** explosiones sin glow y exentas del mínimo de contraste mientras se desvanecen. Son efímeras (150 ms) y decorativas, como las partículas de Asteroides.
 - **Sí:** doble HUD, pausa y FIN de React, y `saveScore` genérico sin cambios (decisiones cerradas de SPEC 05, SPEC 06 y SPEC 08).
 
@@ -363,19 +363,19 @@ En Arkanoid el color del ladrillo **no indica un tipo ni un estado**: todos se r
 
 ## Risks
 
-| Riesgo                                                                                                                                                          | Mitigación                                                                                                                                                                                                              |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| El ladrillo `gray` de `clasico` queda por debajo de 3:1 (estimado 2.70:1)                                                                                       | Es el sprite original y `clasico` no puede cambiar; se documenta como excepción y se mide en el paso 0. Aparece solo en la fila superior del nivel 2. Si la revisión no lo acepta, se reabre en otra spec (no en esta). |
-| Los colores de los sprites de `clasico` son estimados a ojo del spritesheet                                                                                     | El paso 0 los mide con `getImageData` y actualiza la tabla antes de implementar; el criterio de `clasico` depende de esa medición.                                                                                      |
-| Dibujar con formas en `neon` y `retro` se lee como "cambiar sprites", que el sistema base deja fuera                                                            | Las cajas, posiciones e hitboxes son idénticas y solo cambia el color y la representación; queda razonado en Decisions para que el revisor lo confirme o lo rechace.                                                    |
-| Los nombres de `BlockColor` no coinciden con el tono del sprite, y al pasar de `clasico` a `neon` una fila turquesa se vuelve cian o una naranja se vuelve rosa | Es esperado: cada skin tiene su paleta. La tabla del inventario documenta la discrepancia.                                                                                                                              |
-| La caché de ladrillos no se reconstruye en `setSkin` y quedan ladrillos con la skin anterior                                                                    | `setSkin` reconstruye la caché antes de redibujar; un criterio verifica el cambio en caliente con ladrillos vivos.                                                                                                      |
-| `shadowBlur` sin restaurar aplica halo al HUD o a las explosiones en `neon`                                                                                     | Cada dibujo con glow va entre `save()`/`restore()`; un criterio verifica que el HUD, la pista y las explosiones no tienen halo.                                                                                         |
-| La pelota o una explosión pasan detrás del texto del HUD o del overlay y bajan el contraste del texto en ese punto                                              | Es un solapamiento de 16 px que dura unos frames; las ratios se garantizan contra el fondo, que es lo que hay detrás del texto casi siempre. Ocurre igual en `clasico` hoy.                                             |
-| El título `GAME OVER` magenta de `neon` (5.15:1) queda cerca del mínimo de texto                                                                                | Es texto grande (64 px, bold) y con glow; aun así cumple el mínimo de texto normal.                                                                                                                                     |
-| El ladrillo `gray` de `retro` baja a 3.39:1 en filas de scanline                                                                                                | Sigue ≥ 3:1; solo aparece en la fila superior del nivel 2.                                                                                                                                                              |
-| `roundRect` no existe en navegadores antiguos                                                                                                                   | Está disponible en todos los navegadores actuales; si la verificación lo detecta, se dibuja la paleta como rectángulo con dos arcos.                                                                                    |
-| La spec de Snake (`specs/12-skins-snake.md`) se escribió en paralelo y también puede tocar `GAME_META`                                                    | Cada spec añade solo su propia entrada (`arkanoid` o `snake`); al implementar la segunda, conservar la entrada de la primera. La numeración definitiva se asigna al moverlas a `specs/`.                                |
+| Riesgo                                                                                                                                                          | Mitigación                                                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Los ladrillos `gray` (2.06:1) y `magenta` violeta (2.66:1) de `clasico` quedan por debajo de 3:1 (medido)                                                       | Es el sprite original y `clasico` no puede cambiar; se documenta como excepción (medida en el paso 0). `neon` y `retro` los corrigen. Si la revisión no lo acepta, se reabre en otra spec (no en esta). |
+| Los colores de los sprites de `clasico` son estimados a ojo del spritesheet                                                                                     | El paso 0 los mide con `getImageData` y actualiza la tabla antes de implementar; el criterio de `clasico` depende de esa medición.                                                                      |
+| Dibujar con formas en `neon` y `retro` se lee como "cambiar sprites", que el sistema base deja fuera                                                            | Las cajas, posiciones e hitboxes son idénticas y solo cambia el color y la representación; queda razonado en Decisions para que el revisor lo confirme o lo rechace.                                    |
+| Los nombres de `BlockColor` no coinciden con el tono del sprite, y al pasar de `clasico` a `neon` una fila turquesa se vuelve cian o una naranja se vuelve rosa | Es esperado: cada skin tiene su paleta. La tabla del inventario documenta la discrepancia.                                                                                                              |
+| La caché de ladrillos no se reconstruye en `setSkin` y quedan ladrillos con la skin anterior                                                                    | `setSkin` reconstruye la caché antes de redibujar; un criterio verifica el cambio en caliente con ladrillos vivos.                                                                                      |
+| `shadowBlur` sin restaurar aplica halo al HUD o a las explosiones en `neon`                                                                                     | Cada dibujo con glow va entre `save()`/`restore()`; un criterio verifica que el HUD, la pista y las explosiones no tienen halo.                                                                         |
+| La pelota o una explosión pasan detrás del texto del HUD o del overlay y bajan el contraste del texto en ese punto                                              | Es un solapamiento de 16 px que dura unos frames; las ratios se garantizan contra el fondo, que es lo que hay detrás del texto casi siempre. Ocurre igual en `clasico` hoy.                             |
+| El título `GAME OVER` magenta de `neon` (5.15:1) queda cerca del mínimo de texto                                                                                | Es texto grande (64 px, bold) y con glow; aun así cumple el mínimo de texto normal.                                                                                                                     |
+| El ladrillo `gray` de `retro` baja a 3.39:1 en filas de scanline                                                                                                | Sigue ≥ 3:1; solo aparece en la fila superior del nivel 2.                                                                                                                                              |
+| `roundRect` no existe en navegadores antiguos                                                                                                                   | Está disponible en todos los navegadores actuales; si la verificación lo detecta, se dibuja la paleta como rectángulo con dos arcos.                                                                    |
+| La spec de Snake (`specs/12-skins-snake.md`) se escribió en paralelo y también puede tocar `GAME_META`                                                          | Cada spec añade solo su propia entrada (`arkanoid` o `snake`); al implementar la segunda, conservar la entrada de la primera. La numeración definitiva se asigna al moverlas a `specs/`.                |
 
 ---
 
