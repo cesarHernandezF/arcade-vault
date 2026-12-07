@@ -107,6 +107,11 @@ Project subagents live in `.claude/agents/`:
   - Logs every suggestion in `references/game-suggestions-todo.md` (sections `Pendientes`, `En spec / Implementados`, `Rechazados`); it keeps that file in sync, so don't reorder it by hand without telling the agent.
   - Only writes that To Do and its own memory. It writes no specs or code and never writes to Supabase (read-only). Suggested flow: `game-planner` → `/add-game` → review spec (`Aprobado`) → `/spec-impl`.
 
+- `game-jam` (`.claude/agents/game-jam.md`): recibe un **tema** (p. ej. "océano") y diseña un juego original, escribiendo 3 specs completas en estado `Borrador` en `specs/game-jam/<game-id>/` (`01-<id>-juego.md` motor y reglas, `02-<id>-integracion.md` registro/migración/Salón, `03-<id>-portada-y-assets.md` portada y arte), con el mismo formato que las specs 07–09.
+  - Es independiente de `game-planner`: no lee ni escribe `references/game-suggestions-todo.md`. Su memoria (`memory: project`) evita repetir temas y juegos.
+  - Solo escribe en `specs/game-jam/<game-id>/` y en su memoria; Supabase en solo lectura. No decide con el usuario: sus decisiones quedan en `Decisions` y las dudas en `Risks`.
+  - Ejemplo generado a mano para el tema "océano": `specs/game-jam/abismo/`. Flujo: `game-jam` → revisar y pasar a `Aprobado` → mover a `specs/` con su numeración → `/spec-impl`.
+
 Hook (`.claude/settings.json`): after every `Write|Edit|MultiEdit`, `.claude/hooks/format-and-lint.mjs` runs Prettier and ESLint on the touched file (skips `node_modules`, `.next`, `references`, `.claude`).
 
 Playwright MCP is used for visual checks; save screenshots in `.playwright-screenshots/`.
