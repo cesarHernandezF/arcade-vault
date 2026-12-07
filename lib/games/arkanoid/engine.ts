@@ -1,4 +1,5 @@
-import type { CreateEngine, GameEngine, GameEvents } from "@/lib/game-engine";
+import type { CreateEngine, EngineOptions, GameEngine, GameEvents } from "@/lib/game-engine";
+import { DEFAULT_SKIN, drawScanlines, isSkinId, type SkinId } from "@/lib/game-skins";
 import {
   BALL_H,
   BALL_W,
@@ -21,7 +22,6 @@ import {
   INITIAL_LIVES,
   MAX_DT,
   MAX_LEVEL,
-  OVERLAY_BG,
   OVERLAY_HINT_FONT,
   OVERLAY_SCORE_FONT,
   OVERLAY_TITLE_FONT,
@@ -38,6 +38,7 @@ import {
   WIN_TEXT,
 } from "./constants";
 import { LEVELS, type BlockColor } from "./levels";
+import { ARKANOID_SKINS, type ArkanoidSkin, type BrickPaint } from "./skins";
 import { EXPLOSION_FRAMES, SPRITES, drawFrame, drawSprite, loadSpritesheet } from "./sprites";
 type State = "playing" | "gameover" | "win";
 interface Block {
@@ -59,9 +60,13 @@ interface Explosion {
 type Key = "ArrowLeft" | "ArrowRight";
 const GAME_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "Enter"];
 const IGNORED_TARGETS = ["INPUT", "TEXTAREA", "BUTTON", "SELECT"];
+const BRICK_GAP = 2; // junta de 4 px entre ladrillos (inset por lado) en las skins con formas
+const BRICK_STROKE = 2;
+const PADDLE_RADIUS = 7;
 export const createEngine: CreateEngine = (
   canvas: HTMLCanvasElement,
   events: GameEvents,
+  options?: EngineOptions,
 ): GameEngine => {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No se pudo obtener el contexto 2D del canvas");
@@ -81,6 +86,10 @@ export const createEngine: CreateEngine = (
   let rafId: number | null = null;
   let lastTime: number | null = null;
   let sheet: HTMLImageElement | null = null;
+  let skin: ArkanoidSkin =
+    ARKANOID_SKINS[options?.skin && isSkinId(options.skin) ? options.skin : DEFAULT_SKIN];
+  let brickCache: Partial<Record<BlockColor, HTMLCanvasElement>> = {};
+  let brickPad = 0; // margen del canvas offscreen para el glow
   // ── Sonido ─────────────────────────────────────────────────────────────────
   const bounceSound = new Audio(BOUNCE_SOUND_SRC);
   const breakSound = new Audio(BREAK_SOUND_SRC);
@@ -253,39 +262,111 @@ export const createEngine: CreateEngine = (
     paddle.x = Math.max(0, Math.min(W - paddle.w, mouseX - paddle.w / 2));
   };
   // ── Dibujo ─────────────────────────────────────────────────────────────────
-  function drawOverlay(title: string, font: string) {
-    c.fillStyle = OVERLAY_BG;
+  // Activa el halo de la skin (si lo tiene) con el color de la forma. Llamar entre save() y restore().
+  function applyGlow(g: CanvasRenderingContext2D, color: string) {
+    if (skin.effects.glow <= 0) return;
+    g.shadowColor = color;
+    g.shadowBlur = skin.effects.glow;
+  }
+  // Ladrillo con formas en la caja (x, y, BLOCK_W × BLOCK_H): relleno inset 2 px y borde de 2 px.
+  function paintBrick(g: CanvasRenderingContext2D, paint: BrickPaint, x: number, y: number) {
+    g.save();
+    applyGlow(g, paint.stroke);
+    g.fillStyle = paint.fill;
+    g.fillRect(x + BRICK_GAP, y + BRICK_GAP, BLOCK_W - 2 * BRICK_GAP, BLOCK_H - 2 * BRICK_GAP);
+    g.strokeStyle = paint.stroke;
+    g.lineWidth = BRICK_STROKE;
+    g.strokeRect(x + 3, y + 3, BLOCK_W - 6, BLOCK_H - 6);
+    g.restore();
+  }
+  // Un canvas offscreen por BlockColor; con clasico (bricks === null) queda vacía.
+  function buildBrickCache() {
+    brickCache = {};
+    brickPad = 0;
+    const bricks = skin.bricks;
+    if (!bricks) return;
+    brickPad = skin.effects.glow;
+    for (const color of Object.keys(bricks) as BlockColor[]) {
+      const off = document.createElement("canvas");
+      off.width = BLOCK_W + 2 * brickPad;
+      off.height = BLOCK_H + 2 * brickPad;
+      const g = off.getContext("2d");
+      if (!g) continue;
+      paintBrick(g, bricks[color], brickPad, brickPad);
+      brickCache[color] = off;
+    }
+  }
+  function drawExplosionShape(exp: Explosion, frameIndex: number, paint: BrickPaint) {
+    const grow = 2 * (frameIndex + 1);
+    c.save();
+    c.globalAlpha = 1 - 0.25 * frameIndex;
+    c.strokeStyle = paint.stroke;
+    c.lineWidth = BRICK_STROKE;
+    c.strokeRect(exp.x + 3 - grow, exp.y + 3 - grow, exp.w - 6 + 2 * grow, exp.h - 6 + 2 * grow);
+    c.restore();
+  }
+  function drawBall(x: number, y: number, size: number) {
+    c.save();
+    applyGlow(c, skin.fg);
+    c.fillStyle = skin.fg;
+    c.beginPath();
+    c.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+  function drawOverlay(title: string, font: string, titleColor: string) {
+    c.fillStyle = skin.overlay;
     c.fillRect(0, 0, W, H);
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillStyle = "#fff";
+    c.fillStyle = titleColor;
     c.font = font;
+    c.save();
+    applyGlow(c, titleColor);
     c.fillText(title, W / 2, H / 2 - 20);
+    c.restore();
     c.font = OVERLAY_SCORE_FONT;
-    c.fillStyle = "rgba(255,255,255,0.8)";
+    c.fillStyle = skin.overlayScore;
     c.fillText(`PUNTAJE: ${score}`, W / 2, H / 2 + 40);
     c.font = OVERLAY_HINT_FONT;
-    c.fillStyle = "rgba(255,255,255,0.65)";
+    c.fillStyle = skin.hudDim;
     c.fillText(RESTART_HINT, W / 2, H / 2 + 72);
   }
   function draw() {
     c.globalAlpha = 1;
-    c.fillStyle = "#000";
+    c.fillStyle = skin.bg;
     c.fillRect(0, 0, W, H);
     if (!sheet) return;
-    for (const b of blocks)
-      if (b.alive) drawSprite(c, sheet, SPRITES.blocks[b.color], b.x, b.y, b.w, b.h);
+    const bricks = skin.bricks; // null = modo sprite (clasico)
+    for (const b of blocks) {
+      if (!b.alive) continue;
+      const cached = bricks ? brickCache[b.color] : undefined;
+      if (cached) c.drawImage(cached, b.x - brickPad, b.y - brickPad);
+      else if (!bricks) drawSprite(c, sheet, SPRITES.blocks[b.color], b.x, b.y, b.w, b.h);
+    }
     for (const exp of explosions) {
       const frameIndex = Math.min(
         Math.floor((exp.elapsed / EXPLOSION_DURATION) * EXPLOSION_FRAME_COUNT),
         EXPLOSION_FRAME_COUNT - 1,
       );
-      drawFrame(c, sheet, EXPLOSION_FRAMES[exp.color][frameIndex], exp.x, exp.y, exp.w, exp.h);
+      if (bricks) drawExplosionShape(exp, frameIndex, bricks[exp.color]);
+      else drawFrame(c, sheet, EXPLOSION_FRAMES[exp.color][frameIndex], exp.x, exp.y, exp.w, exp.h);
     }
-    drawSprite(c, sheet, SPRITES.paddle, paddle.x, paddle.y, paddle.w, paddle.h);
-    drawSprite(c, sheet, SPRITES.ball, ball.x, ball.y, ball.w, ball.h);
+    if (bricks) {
+      c.save();
+      applyGlow(c, skin.paddle);
+      c.fillStyle = skin.paddle;
+      c.beginPath();
+      c.roundRect(paddle.x, paddle.y, paddle.w, paddle.h, PADDLE_RADIUS);
+      c.fill();
+      c.restore();
+      drawBall(ball.x, ball.y, ball.w);
+    } else {
+      drawSprite(c, sheet, SPRITES.paddle, paddle.x, paddle.y, paddle.w, paddle.h);
+      drawSprite(c, sheet, SPRITES.ball, ball.x, ball.y, ball.w, ball.h);
+    }
     if (state === "playing") {
-      c.fillStyle = "#fff";
+      c.fillStyle = skin.hud;
       c.font = HUD_FONT;
       c.textBaseline = "top";
       c.textAlign = "left";
@@ -294,11 +375,13 @@ export const createEngine: CreateEngine = (
       c.fillText(`Nivel: ${level}`, W / 2, HUD_PAD);
       for (let i = 0; i < lives; i++) {
         const bx = W - HUD_PAD - (lives - i) * (HUD_LIFE_SIZE + HUD_LIFE_SPACING);
-        drawSprite(c, sheet, SPRITES.ball, bx, HUD_PAD, HUD_LIFE_SIZE, HUD_LIFE_SIZE);
+        if (bricks) drawBall(bx, HUD_PAD, HUD_LIFE_SIZE);
+        else drawSprite(c, sheet, SPRITES.ball, bx, HUD_PAD, HUD_LIFE_SIZE, HUD_LIFE_SIZE);
       }
     }
-    if (state === "gameover") drawOverlay(GAME_OVER_TEXT, OVERLAY_TITLE_FONT);
-    if (state === "win") drawOverlay(WIN_TEXT, OVERLAY_WIN_FONT);
+    if (state === "gameover") drawOverlay(GAME_OVER_TEXT, OVERLAY_TITLE_FONT, skin.danger);
+    if (state === "win") drawOverlay(WIN_TEXT, OVERLAY_WIN_FONT, skin.accent);
+    if (skin.effects.scanlines) drawScanlines(c, W, H);
   }
   // ── Bucle principal ────────────────────────────────────────────────────────
   function loop(ts: number) {
@@ -324,6 +407,7 @@ export const createEngine: CreateEngine = (
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
   canvas.addEventListener("mousemove", onMouseMove);
+  buildBrickCache();
   initGame();
   draw();
   // El bucle solo arranca cuando el spritesheet termina de cargar.
@@ -361,6 +445,12 @@ export const createEngine: CreateEngine = (
       state = "gameover";
       events.onGameOver(score);
       if (paused) draw();
+    },
+    setSkin(id: SkinId) {
+      if (destroyed || !isSkinId(id)) return;
+      skin = ARKANOID_SKINS[id];
+      buildBrickCache();
+      if (paused) draw(); // con el bucle en marcha, el siguiente frame ya usa la skin nueva
     },
     destroy() {
       destroyed = true;
