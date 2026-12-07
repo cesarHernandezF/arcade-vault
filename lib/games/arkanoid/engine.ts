@@ -1,5 +1,5 @@
 import type { CreateEngine, EngineOptions, GameEngine, GameEvents } from "@/lib/game-engine";
-import { DEFAULT_SKIN, isSkinId, type SkinId } from "@/lib/game-skins";
+import { DEFAULT_SKIN, drawScanlines, isSkinId, type SkinId } from "@/lib/game-skins";
 import {
   BALL_H,
   BALL_W,
@@ -262,13 +262,22 @@ export const createEngine: CreateEngine = (
     paddle.x = Math.max(0, Math.min(W - paddle.w, mouseX - paddle.w / 2));
   };
   // ── Dibujo ─────────────────────────────────────────────────────────────────
+  // Activa el halo de la skin (si lo tiene) con el color de la forma. Llamar entre save() y restore().
+  function applyGlow(g: CanvasRenderingContext2D, color: string) {
+    if (skin.effects.glow <= 0) return;
+    g.shadowColor = color;
+    g.shadowBlur = skin.effects.glow;
+  }
   // Ladrillo con formas en la caja (x, y, BLOCK_W × BLOCK_H): relleno inset 2 px y borde de 2 px.
   function paintBrick(g: CanvasRenderingContext2D, paint: BrickPaint, x: number, y: number) {
+    g.save();
+    applyGlow(g, paint.stroke);
     g.fillStyle = paint.fill;
     g.fillRect(x + BRICK_GAP, y + BRICK_GAP, BLOCK_W - 2 * BRICK_GAP, BLOCK_H - 2 * BRICK_GAP);
     g.strokeStyle = paint.stroke;
     g.lineWidth = BRICK_STROKE;
     g.strokeRect(x + 3, y + 3, BLOCK_W - 6, BLOCK_H - 6);
+    g.restore();
   }
   // Un canvas offscreen por BlockColor; con clasico (bricks === null) queda vacía.
   function buildBrickCache() {
@@ -297,10 +306,13 @@ export const createEngine: CreateEngine = (
     c.restore();
   }
   function drawBall(x: number, y: number, size: number) {
+    c.save();
+    applyGlow(c, skin.fg);
     c.fillStyle = skin.fg;
     c.beginPath();
     c.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2);
     c.fill();
+    c.restore();
   }
   function drawOverlay(title: string, font: string, titleColor: string) {
     c.fillStyle = skin.overlay;
@@ -309,7 +321,10 @@ export const createEngine: CreateEngine = (
     c.textBaseline = "middle";
     c.fillStyle = titleColor;
     c.font = font;
+    c.save();
+    applyGlow(c, titleColor);
     c.fillText(title, W / 2, H / 2 - 20);
+    c.restore();
     c.font = OVERLAY_SCORE_FONT;
     c.fillStyle = skin.overlayScore;
     c.fillText(`PUNTAJE: ${score}`, W / 2, H / 2 + 40);
@@ -338,10 +353,13 @@ export const createEngine: CreateEngine = (
       else drawFrame(c, sheet, EXPLOSION_FRAMES[exp.color][frameIndex], exp.x, exp.y, exp.w, exp.h);
     }
     if (bricks) {
+      c.save();
+      applyGlow(c, skin.paddle);
       c.fillStyle = skin.paddle;
       c.beginPath();
       c.roundRect(paddle.x, paddle.y, paddle.w, paddle.h, PADDLE_RADIUS);
       c.fill();
+      c.restore();
       drawBall(ball.x, ball.y, ball.w);
     } else {
       drawSprite(c, sheet, SPRITES.paddle, paddle.x, paddle.y, paddle.w, paddle.h);
@@ -363,6 +381,7 @@ export const createEngine: CreateEngine = (
     }
     if (state === "gameover") drawOverlay(GAME_OVER_TEXT, OVERLAY_TITLE_FONT, skin.danger);
     if (state === "win") drawOverlay(WIN_TEXT, OVERLAY_WIN_FONT, skin.accent);
+    if (skin.effects.scanlines) drawScanlines(c, W, H);
   }
   // ── Bucle principal ────────────────────────────────────────────────────────
   function loop(ts: number) {
