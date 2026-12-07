@@ -1,7 +1,5 @@
 import type { CreateEngine, GameEngine, GameEvents } from "@/lib/game-engine";
 import {
-  BOARD_COLOR_A,
-  BOARD_COLOR_B,
   CANVAS_H,
   CANVAS_W,
   CELL,
@@ -15,7 +13,6 @@ import {
   INITIAL_LIVES,
   INPUT_QUEUE_MAX,
   MAX_DT,
-  OVERLAY_BG,
   OVERLAY_HINT_FONT,
   OVERLAY_SCORE_FONT,
   OVERLAY_TITLE_FONT,
@@ -24,8 +21,6 @@ import {
   READY_TEXT,
   RESTART_HINT,
   ROWS,
-  SNAKE_BODY,
-  SNAKE_HEAD,
   SPRITESHEET_SRC,
   START_HEAD,
   STEP_MS_BASE,
@@ -33,6 +28,7 @@ import {
   STEP_MS_MIN,
   WIN_TEXT,
 } from "./constants";
+import { SNAKE_SKINS, type SnakeSkin } from "./skins";
 import { FRUITS, FRUIT_NAMES, drawFruit, loadSpritesheet } from "./sprites";
 type State = "ready" | "playing" | "gameover" | "win";
 type Dir = "up" | "down" | "left" | "right";
@@ -66,6 +62,7 @@ export const createEngine: CreateEngine = (
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No se pudo obtener el contexto 2D del canvas");
   const c: CanvasRenderingContext2D = ctx;
+  const skin: SnakeSkin = SNAKE_SKINS.clasico;
   // ── Estado (vive en el closure) ────────────────────────────────────────────
   let snake: Cell[] = []; // snake[0] es la cabeza
   let dir: Dir = "right";
@@ -210,9 +207,9 @@ export const createEngine: CreateEngine = (
     return HUD_H + row * CELL;
   }
   function drawHud() {
-    c.fillStyle = "#000";
+    c.fillStyle = skin.bg;
     c.fillRect(0, 0, CANVAS_W, HUD_H);
-    c.fillStyle = "#fff";
+    c.fillStyle = skin.hud;
     c.font = HUD_FONT;
     c.textBaseline = "middle";
     c.textAlign = "left";
@@ -223,19 +220,25 @@ export const createEngine: CreateEngine = (
   function drawBoard() {
     for (let row = 0; row < ROWS; row++)
       for (let col = 0; col < COLS; col++) {
-        c.fillStyle = (col + row) % 2 === 0 ? BOARD_COLOR_A : BOARD_COLOR_B;
+        c.fillStyle = (col + row) % 2 === 0 ? skin.boardA : skin.boardB;
         c.fillRect(cellX(col), cellY(row), CELL, CELL);
       }
   }
   function drawSnake() {
-    for (let i = snake.length - 1; i >= 0; i--) {
+    // Cuerpo: todos los segmentos en un solo path y un solo fill
+    c.fillStyle = skin.fg;
+    c.beginPath();
+    for (let i = snake.length - 1; i >= 1; i--) {
       const s = snake[i];
-      const isHead = i === 0;
-      c.fillStyle = isHead ? SNAKE_HEAD : SNAKE_BODY;
-      c.beginPath();
-      c.roundRect(cellX(s.col) + 2, cellY(s.row) + 2, CELL - 4, CELL - 4, isHead ? 10 : 8);
-      c.fill();
+      c.roundRect(cellX(s.col) + 2, cellY(s.row) + 2, CELL - 4, CELL - 4, 8);
     }
+    c.fill();
+    // Cabeza
+    const head = snake[0];
+    c.fillStyle = skin.head;
+    c.beginPath();
+    c.roundRect(cellX(head.col) + 2, cellY(head.row) + 2, CELL - 4, CELL - 4, 10);
+    c.fill();
     // Ojos: dos puntos en el lado hacia el que mira la cabeza
     const h = snake[0];
     const v = VECTORS[dir];
@@ -243,7 +246,7 @@ export const createEngine: CreateEngine = (
     const cy = cellY(h.row) + CELL / 2;
     const px = -v.row; // perpendicular a la dirección
     const py = v.col;
-    c.fillStyle = "#04120d";
+    c.fillStyle = skin.eyes;
     for (const side of [-1, 1]) {
       c.beginPath();
       c.arc(cx + v.col * 7 + px * side * 7, cy + v.row * 7 + py * side * 7, 3, 0, Math.PI * 2);
@@ -256,22 +259,17 @@ export const createEngine: CreateEngine = (
     c.fillText(text, CANVAS_W / 2, y);
   }
   function drawEndOverlay(title: string) {
-    c.fillStyle = OVERLAY_BG;
+    c.fillStyle = skin.overlay;
     c.fillRect(0, 0, CANVAS_W, CANVAS_H);
     c.textAlign = "center";
     c.textBaseline = "middle";
-    drawCenteredText(title, OVERLAY_TITLE_FONT, "#fff", CANVAS_H / 2 - 20);
-    drawCenteredText(
-      `PUNTAJE: ${score}`,
-      OVERLAY_SCORE_FONT,
-      "rgba(255,255,255,0.8)",
-      CANVAS_H / 2 + 40,
-    );
-    drawCenteredText(RESTART_HINT, OVERLAY_HINT_FONT, "rgba(255,255,255,0.65)", CANVAS_H / 2 + 72);
+    drawCenteredText(title, OVERLAY_TITLE_FONT, skin.title, CANVAS_H / 2 - 20);
+    drawCenteredText(`PUNTAJE: ${score}`, OVERLAY_SCORE_FONT, skin.hudSoft, CANVAS_H / 2 + 40);
+    drawCenteredText(RESTART_HINT, OVERLAY_HINT_FONT, skin.hudDim, CANVAS_H / 2 + 72);
   }
   function draw() {
     c.globalAlpha = 1;
-    c.fillStyle = "#000";
+    c.fillStyle = skin.bg;
     c.fillRect(0, 0, CANVAS_W, CANVAS_H);
     if (!sheet) return;
     drawBoard();
@@ -279,11 +277,11 @@ export const createEngine: CreateEngine = (
     drawSnake();
     drawHud();
     if (state === "ready") {
-      c.fillStyle = OVERLAY_BG;
+      c.fillStyle = skin.overlay;
       c.fillRect(0, CANVAS_H / 2 - 30, CANVAS_W, 60);
       c.textAlign = "center";
       c.textBaseline = "middle";
-      drawCenteredText(READY_TEXT, READY_FONT, "#fff", CANVAS_H / 2);
+      drawCenteredText(READY_TEXT, READY_FONT, skin.hud, CANVAS_H / 2);
     }
     if (state === "gameover") drawEndOverlay(GAME_OVER_TEXT);
     if (state === "win") drawEndOverlay(WIN_TEXT);
