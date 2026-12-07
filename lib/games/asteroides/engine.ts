@@ -9,6 +9,7 @@ import {
   W,
 } from "./constants";
 import { Asteroid, Bullet, dist, Keys, Particle, PowerUp, rand, Ship } from "./entities";
+import { ASTEROIDES_SKINS, type AsteroidesSkin } from "./skins";
 type State = "playing" | "dead" | "gameover";
 const GAME_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"];
 const IGNORED_TARGETS = ["INPUT", "TEXTAREA", "BUTTON", "SELECT"];
@@ -34,6 +35,7 @@ export const createEngine: CreateEngine = (
   let powerUpSpawned = false;
   let killsSinceSpawn = 0;
   let paused = false;
+  const skin: AsteroidesSkin = ASTEROIDES_SKINS.clasico; // paso 3: pasa a resolverse desde options
   let destroyed = false;
   let rafId: number | null = null;
   let lastTime: number | null = null;
@@ -210,7 +212,7 @@ export const createEngine: CreateEngine = (
     ctx!.save();
     ctx!.translate(x, y);
     ctx!.rotate(-Math.PI / 2);
-    ctx!.strokeStyle = "#fff";
+    ctx!.strokeStyle = skin.ship;
     ctx!.lineWidth = 1.2;
     ctx!.lineJoin = "round";
     ctx!.beginPath();
@@ -223,7 +225,7 @@ export const createEngine: CreateEngine = (
     ctx!.restore();
   }
   function drawHUD(c: CanvasRenderingContext2D) {
-    c.fillStyle = "#fff";
+    c.fillStyle = skin.hud;
     c.font = "15px monospace";
     c.textAlign = "left";
     c.fillText(`SCORE  ${score}`, 14, 26);
@@ -232,28 +234,28 @@ export const createEngine: CreateEngine = (
     for (let i = 0; i < lives; i++) drawLifeIcon(W - 16 - i * 22, 18);
     if (ship.tripleShot > 0) {
       c.textAlign = "left";
-      c.fillStyle = "#0ff";
+      c.fillStyle = skin.accent;
       c.fillText(`3x  ${ship.tripleShot.toFixed(1)}s`, 14, 46);
     }
   }
   function drawOverlay(c: CanvasRenderingContext2D, title: string, sub: string) {
     c.textAlign = "center";
-    c.fillStyle = "#fff";
+    c.fillStyle = skin.danger;
     c.font = "bold 46px monospace";
     c.fillText(title, W / 2, H / 2 - 18);
     c.font = "18px monospace";
-    c.fillStyle = "rgba(255,255,255,0.65)";
+    c.fillStyle = skin.hudDim;
     c.fillText(sub, W / 2, H / 2 + 22);
   }
   function draw() {
     const c = ctx!;
-    c.fillStyle = "#000";
+    c.fillStyle = skin.bg;
     c.fillRect(0, 0, W, H);
-    particles.forEach((p) => p.draw(c));
-    asteroids.forEach((a) => a.draw(c));
-    powerUps.forEach((p) => p.draw(c));
-    bullets.forEach((b) => b.draw(c));
-    ship.draw(c);
+    particles.forEach((p) => p.draw(c, skin));
+    asteroids.forEach((a) => a.draw(c, skin));
+    powerUps.forEach((p) => p.draw(c, skin));
+    bullets.forEach((b) => b.draw(c, skin));
+    ship.draw(c, skin);
     drawHUD(c);
     if (state === "gameover")
       drawOverlay(c, "GAME OVER", `PUNTAJE: ${score}   —   ESPACIO PARA REINICIAR`);
