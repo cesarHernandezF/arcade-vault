@@ -699,6 +699,16 @@ a { color: inherit; text-decoration: none; }
   color: var(--ink-faint);
   letter-spacing: 0.16em;
 }
+.skin-picker {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  justify-content: center; align-items: center;
+  margin-top: 12px;
+}
+.skin-picker-label {
+  font-family: var(--pixel); font-size: 9px;
+  color: var(--ink-dim); letter-spacing: 0.12em;
+  margin-right: 4px;
+}
 .crt-bottom .led {
   display: inline-flex; align-items: center; gap: 6px;
 }

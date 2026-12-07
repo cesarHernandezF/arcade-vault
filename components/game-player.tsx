@@ -5,6 +5,14 @@ import { useRouter } from "next/navigation";
 import { saveScore } from "@/app/juegos/[id]/jugar/actions";
 import GameCanvas from "@/components/game-canvas";
 import type { GameEngine } from "@/lib/game-engine";
+import {
+  DEFAULT_SKIN,
+  SKIN_IDS,
+  SKIN_LABELS,
+  isSkinId,
+  skinStorageKey,
+  type SkinId,
+} from "@/lib/game-skins";
 import type { Game } from "@/lib/games";
 import { DEFAULT_GAME_META, GAME_META } from "@/lib/games/registry";
 import { useSession } from "@/lib/session";
@@ -28,6 +36,8 @@ export default function GamePlayer({ game }: { game: Game }) {
   const [saveError, setSaveError] = useState<string | null>(null);
   // Orden del valor inicial: nombre recordado, nombre de sesión, INVITADO.
   const name = editedName ?? storedName ?? user?.name ?? "INVITADO";
+  // Skin elegida: solo en juegos con skins. Se lee tras el montaje para no desajustar la hidratación.
+  const [skin, setSkin] = useState<SkinId>(DEFAULT_SKIN);
   const engineRef = useRef<GameEngine | null>(null);
   useEffect(() => {
     try {
@@ -38,6 +48,26 @@ export default function GamePlayer({ game }: { game: Game }) {
       // localStorage bloqueado: se usa el nombre de sesión o INVITADO.
     }
   }, []);
+  useEffect(() => {
+    if (!meta.skins) return;
+    try {
+      const raw = localStorage.getItem(skinStorageKey(game.id));
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (isSkinId(raw)) setSkin(raw);
+    } catch {
+      // localStorage bloqueado: se usa la skin clásica.
+    }
+  }, [game.id, meta.skins]);
+
+  const chooseSkin = (next: SkinId) => {
+    setSkin(next);
+    try {
+      localStorage.setItem(skinStorageKey(game.id), next);
+    } catch {
+      // localStorage bloqueado: la skin vale solo durante la sesión.
+    }
+  };
+
   // React controla la pausa: el motor solo expone pause() y resume().
   useEffect(() => {
     if (paused) engineRef.current?.pause();
@@ -144,6 +174,7 @@ export default function GamePlayer({ game }: { game: Game }) {
         <div className="crt-screen">
           <GameCanvas
             id={game.id}
+            skin={meta.skins ? skin : undefined}
             events={{
               onScore: setScore,
               onLives: setLives,
@@ -186,6 +217,25 @@ export default function GamePlayer({ game }: { game: Game }) {
           <span>CARGA · 1MB</span>
         </div>
       </div>
+      {meta.skins && (
+        <div className="skin-picker" role="group" aria-label="Skin del juego">
+          <span className="skin-picker-label">SKIN</span>
+          {SKIN_IDS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className={`chip${skin === id ? " active" : ""}`}
+              aria-pressed={skin === id}
+              onClick={(e) => {
+                chooseSkin(id);
+                e.currentTarget.blur();
+              }}
+            >
+              {SKIN_LABELS[id]}
+            </button>
+          ))}
+        </div>
+      )}
       {over && (
         <div className="modal-bd">
           <div className="modal">
