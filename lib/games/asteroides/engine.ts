@@ -1,5 +1,5 @@
 import type { CreateEngine, EngineOptions, GameEngine, GameEvents } from "@/lib/game-engine";
-import { DEFAULT_SKIN, isSkinId, type SkinId } from "@/lib/game-skins";
+import { DEFAULT_SKIN, drawScanlines, isSkinId, type SkinId } from "@/lib/game-skins";
 import {
   H,
   INITIAL_ASTEROIDS,
@@ -9,7 +9,7 @@ import {
   POWERUP_DURATION,
   W,
 } from "./constants";
-import { Asteroid, Bullet, dist, Keys, Particle, PowerUp, rand, Ship } from "./entities";
+import { applyGlow, Asteroid, Bullet, dist, Keys, Particle, PowerUp, rand, Ship } from "./entities";
 import { ASTEROIDES_SKINS, type AsteroidesSkin } from "./skins";
 type State = "playing" | "dead" | "gameover";
 const GAME_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"];
@@ -216,6 +216,7 @@ export const createEngine: CreateEngine = (
     ctx!.translate(x, y);
     ctx!.rotate(-Math.PI / 2);
     ctx!.strokeStyle = skin.ship;
+    applyGlow(ctx!, skin, skin.ship);
     ctx!.lineWidth = 1.2;
     ctx!.lineJoin = "round";
     ctx!.beginPath();
@@ -243,9 +244,12 @@ export const createEngine: CreateEngine = (
   }
   function drawOverlay(c: CanvasRenderingContext2D, title: string, sub: string) {
     c.textAlign = "center";
+    c.save();
     c.fillStyle = skin.danger;
+    applyGlow(c, skin, skin.danger);
     c.font = "bold 46px monospace";
     c.fillText(title, W / 2, H / 2 - 18);
+    c.restore();
     c.font = "18px monospace";
     c.fillStyle = skin.hudDim;
     c.fillText(sub, W / 2, H / 2 + 22);
@@ -262,6 +266,7 @@ export const createEngine: CreateEngine = (
     drawHUD(c);
     if (state === "gameover")
       drawOverlay(c, "GAME OVER", `PUNTAJE: ${score}   —   ESPACIO PARA REINICIAR`);
+    if (skin.effects.scanlines) drawScanlines(c, W, H);
   }
   // ── Bucle principal ────────────────────────────────────────────────────────
   function loop(ts: number) {
