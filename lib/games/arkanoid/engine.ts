@@ -1,4 +1,5 @@
-import type { CreateEngine, GameEngine, GameEvents } from "@/lib/game-engine";
+import type { CreateEngine, EngineOptions, GameEngine, GameEvents } from "@/lib/game-engine";
+import { DEFAULT_SKIN, isSkinId, type SkinId } from "@/lib/game-skins";
 import {
   BALL_H,
   BALL_W,
@@ -37,7 +38,7 @@ import {
   WIN_TEXT,
 } from "./constants";
 import { LEVELS, type BlockColor } from "./levels";
-import { ARKANOID_SKINS } from "./skins";
+import { ARKANOID_SKINS, type ArkanoidSkin } from "./skins";
 import { EXPLOSION_FRAMES, SPRITES, drawFrame, drawSprite, loadSpritesheet } from "./sprites";
 type State = "playing" | "gameover" | "win";
 interface Block {
@@ -62,12 +63,12 @@ const IGNORED_TARGETS = ["INPUT", "TEXTAREA", "BUTTON", "SELECT"];
 export const createEngine: CreateEngine = (
   canvas: HTMLCanvasElement,
   events: GameEvents,
+  options?: EngineOptions,
 ): GameEngine => {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No se pudo obtener el contexto 2D del canvas");
   const c: CanvasRenderingContext2D = ctx;
   // ── Estado (vive en el closure) ────────────────────────────────────────────
-  const skin = ARKANOID_SKINS.clasico; // paso 3: pasa a `let` y se resuelve desde options
   const paddle = { x: 0, y: PADDLE_Y, w: PADDLE_W, h: PADDLE_H };
   const ball = { x: 0, y: 0, w: BALL_W, h: BALL_H, vx: BASE_BALL_VX, vy: BASE_BALL_VY };
   const keys: Record<Key, boolean> = { ArrowLeft: false, ArrowRight: false };
@@ -82,6 +83,8 @@ export const createEngine: CreateEngine = (
   let rafId: number | null = null;
   let lastTime: number | null = null;
   let sheet: HTMLImageElement | null = null;
+  let skin: ArkanoidSkin =
+    ARKANOID_SKINS[options?.skin && isSkinId(options.skin) ? options.skin : DEFAULT_SKIN];
   // ── Sonido ─────────────────────────────────────────────────────────────────
   const bounceSound = new Audio(BOUNCE_SOUND_SRC);
   const breakSound = new Audio(BREAK_SOUND_SRC);
@@ -362,6 +365,11 @@ export const createEngine: CreateEngine = (
       state = "gameover";
       events.onGameOver(score);
       if (paused) draw();
+    },
+    setSkin(id: SkinId) {
+      if (destroyed || !isSkinId(id)) return;
+      skin = ARKANOID_SKINS[id];
+      if (paused) draw(); // con el bucle en marcha, el siguiente frame ya usa la skin nueva
     },
     destroy() {
       destroyed = true;
