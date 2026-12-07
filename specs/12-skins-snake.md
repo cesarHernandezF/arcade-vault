@@ -1,6 +1,6 @@
 # SPEC SKINS 02 — Skins de Snake (clásico, neón y retro)
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** `specs/10-skins-sistema.md` (SPEC SKINS 00), SPEC 09 (`specs/09-snake-juego.md`)
 > **Date:** 2026-12-07
 > **Objective:** Dar a Snake las skins `clasico` (el aspecto verde actual), `neon` (serpiente de tubo de neón con glow sobre los tokens de la plataforma) y `retro` (terminal de fósforo verde monocromo con frutas teñidas y scanlines), todas con contraste WCAG verificado sobre fondo oscuro.
