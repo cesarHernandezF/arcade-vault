@@ -1,5 +1,5 @@
 import type { CreateEngine, EngineOptions, GameEngine, GameEvents } from "@/lib/game-engine";
-import { DEFAULT_SKIN, isSkinId, type SkinId } from "@/lib/game-skins";
+import { DEFAULT_SKIN, drawScanlines, isSkinId, type SkinId } from "@/lib/game-skins";
 import {
   CANVAS_H,
   CANVAS_W,
@@ -247,8 +247,23 @@ export const createEngine: CreateEngine = (
         c.fillRect(cellX(col), cellY(row), CELL, CELL);
       }
   }
+  // Ejecuta un dibujo con halo (solo si la skin tiene glow), aislado con save()/restore()
+  function withGlow(color: string, fn: () => void) {
+    c.save();
+    if (skin.effects.glow > 0) {
+      c.shadowColor = color;
+      c.shadowBlur = skin.effects.glow;
+    }
+    fn();
+    c.restore();
+  }
   function drawSnake() {
     // Cuerpo: todos los segmentos en un solo path y un solo fill
+    c.save();
+    if (skin.effects.glow > 0) {
+      c.shadowColor = skin.fg;
+      c.shadowBlur = skin.effects.glow;
+    }
     c.fillStyle = skin.fg;
     c.beginPath();
     for (let i = snake.length - 1; i >= 1; i--) {
@@ -256,12 +271,19 @@ export const createEngine: CreateEngine = (
       c.roundRect(cellX(s.col) + 2, cellY(s.row) + 2, CELL - 4, CELL - 4, 8);
     }
     c.fill();
+    c.restore();
     // Cabeza
     const head = snake[0];
+    c.save();
+    if (skin.effects.glow > 0) {
+      c.shadowColor = skin.head;
+      c.shadowBlur = skin.effects.glow;
+    }
     c.fillStyle = skin.head;
     c.beginPath();
     c.roundRect(cellX(head.col) + 2, cellY(head.row) + 2, CELL - 4, CELL - 4, 10);
     c.fill();
+    c.restore();
     // Ojos: dos puntos en el lado hacia el que mira la cabeza
     const h = snake[0];
     const v = VECTORS[dir];
@@ -281,12 +303,14 @@ export const createEngine: CreateEngine = (
     c.fillStyle = color;
     c.fillText(text, CANVAS_W / 2, y);
   }
-  function drawEndOverlay(title: string) {
+  function drawEndOverlay(title: string, haloColor: string) {
     c.fillStyle = skin.overlay;
     c.fillRect(0, 0, CANVAS_W, CANVAS_H);
     c.textAlign = "center";
     c.textBaseline = "middle";
-    drawCenteredText(title, OVERLAY_TITLE_FONT, skin.title, CANVAS_H / 2 - 20);
+    withGlow(haloColor, () =>
+      drawCenteredText(title, OVERLAY_TITLE_FONT, skin.title, CANVAS_H / 2 - 20),
+    );
     drawCenteredText(`PUNTAJE: ${score}`, OVERLAY_SCORE_FONT, skin.hudSoft, CANVAS_H / 2 + 40);
     drawCenteredText(RESTART_HINT, OVERLAY_HINT_FONT, skin.hudDim, CANVAS_H / 2 + 72);
   }
@@ -296,7 +320,8 @@ export const createEngine: CreateEngine = (
     c.fillRect(0, 0, CANVAS_W, CANVAS_H);
     if (!sheet) return;
     drawBoard();
-    drawFruit(c, fruitSource(sheet), FRUITS[fruitName], fruit.col, fruit.row);
+    const fruitImg = fruitSource(sheet);
+    withGlow(skin.accent, () => drawFruit(c, fruitImg, FRUITS[fruitName], fruit.col, fruit.row));
     drawSnake();
     drawHud();
     if (state === "ready") {
@@ -306,8 +331,9 @@ export const createEngine: CreateEngine = (
       c.textBaseline = "middle";
       drawCenteredText(READY_TEXT, READY_FONT, skin.hud, CANVAS_H / 2);
     }
-    if (state === "gameover") drawEndOverlay(GAME_OVER_TEXT);
-    if (state === "win") drawEndOverlay(WIN_TEXT);
+    if (state === "gameover") drawEndOverlay(GAME_OVER_TEXT, skin.danger);
+    if (state === "win") drawEndOverlay(WIN_TEXT, skin.accent);
+    if (skin.effects.scanlines) drawScanlines(c, CANVAS_W, CANVAS_H);
   }
   // ── Bucle principal ────────────────────────────────────────────────────────
   function loop(ts: number) {
