@@ -1,6 +1,6 @@
 # SPEC SKINS 01 — Skins de Asteroides (clásico, neón y retro)
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** `specs/10-skins-sistema.md`, SPEC 05 (`specs/05-asteroides-juego.md`)
 > **Date:** 2026-12-07
 > **Objective:** Dar a Asteroides las skins `clasico` (el aspecto vectorial blanco actual), `neon` (tubos de neón con glow sobre los tokens de la plataforma) y `retro` (monitor vectorial de fósforo ámbar con scanlines), todas con contraste WCAG verificado sobre fondo oscuro.
