@@ -86,6 +86,7 @@ Other specs: `01` UI screens MVP, `02` home, `03` about + Resend contact, `04` S
 - `references/started-games/`: starter code for porting (`02-asteroids`, `03-tetris`, `04-arkanoid`).
 - `references/source-assets/`: raw assets for from-scratch games (e.g. `snake-assets`).
 - `references/game-suggestions-todo.md`: To Do de juegos sugeridos por el subagente `game-planner` (lo mantiene el agente).
+- `references/game-with-themes.md`: estado de skins (`clasico`, `neon`, `retro`) por juego y del sistema base (lo mantiene el subagente `skin-designer`).
 - `demos/`: standalone demo components.
 
 ## Skills and tooling
@@ -111,6 +112,11 @@ Project subagents live in `.claude/agents/`:
   - Es independiente de `game-planner`: no lee ni escribe `references/game-suggestions-todo.md`. Su memoria (`memory: project`) evita repetir temas y juegos.
   - Solo escribe en `specs/game-jam/<game-id>/` y en su memoria; Supabase en solo lectura. No decide con el usuario: sus decisiones quedan en `Decisions` y las dudas en `Risks`.
   - Ejemplo generado a mano para el tema "océano": `specs/game-jam/abismo/`. Flujo: `game-jam` → revisar y pasar a `Aprobado` → mover a `specs/` con su numeración → `/spec-impl`.
+
+- `skin-designer` (`.claude/agents/skin-designer.md`): diseña los skins `clasico` (default), `neon` y `retro` de **un solo juego por ejecución** (el que le indiques, p. ej. "usa skin-designer para tetris"), todos con contraste verificable sobre fondo oscuro (≥ 3:1 piezas, ≥ 4.5:1 texto del HUD).
+  - Escribe la spec en `specs/skins/NN-skins-<id>.md` (estado `Borrador`) y, la primera vez, la del sistema base `specs/skins/00-skins-sistema.md` (tipo `SkinId`, `createEngine(canvas, events, options?)`, selector en el player con `localStorage`).
+  - Lleva el registro en `references/game-with-themes.md` (solo cambia la fila del juego pedido); no sobrescribe juegos ya `En spec` o `Implementado`. Memoria propia (`memory: project`); Supabase en solo lectura; no toca código.
+  - Flujo: `skin-designer <id>` → revisar y pasar a `Aprobado` → mover a `specs/` → `/spec-impl` → marcar `Implementado` en `game-with-themes.md`.
 
 Hook (`.claude/settings.json`): after every `Write|Edit|MultiEdit`, `.claude/hooks/format-and-lint.mjs` runs Prettier and ESLint on the touched file (skips `node_modules`, `.next`, `references`, `.claude`).
 
