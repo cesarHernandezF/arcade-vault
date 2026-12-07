@@ -1,4 +1,5 @@
-import type { CreateEngine, GameEngine, GameEvents } from "@/lib/game-engine";
+import type { CreateEngine, EngineOptions, GameEngine, GameEvents } from "@/lib/game-engine";
+import { DEFAULT_SKIN, isSkinId, type SkinId } from "@/lib/game-skins";
 import {
   H,
   INITIAL_ASTEROIDS,
@@ -16,6 +17,7 @@ const IGNORED_TARGETS = ["INPUT", "TEXTAREA", "BUTTON", "SELECT"];
 export const createEngine: CreateEngine = (
   canvas: HTMLCanvasElement,
   events: GameEvents,
+  options?: EngineOptions,
 ): GameEngine => {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No se pudo obtener el contexto 2D del canvas");
@@ -35,7 +37,8 @@ export const createEngine: CreateEngine = (
   let powerUpSpawned = false;
   let killsSinceSpawn = 0;
   let paused = false;
-  const skin: AsteroidesSkin = ASTEROIDES_SKINS.clasico; // paso 3: pasa a resolverse desde options
+  let skin: AsteroidesSkin =
+    ASTEROIDES_SKINS[options?.skin && isSkinId(options.skin) ? options.skin : DEFAULT_SKIN];
   let destroyed = false;
   let rafId: number | null = null;
   let lastTime: number | null = null;
@@ -314,6 +317,11 @@ export const createEngine: CreateEngine = (
       state = "gameover";
       events.onGameOver(score);
       if (paused) draw();
+    },
+    setSkin(id: SkinId) {
+      if (destroyed || !isSkinId(id)) return;
+      skin = ASTEROIDES_SKINS[id];
+      if (paused) draw(); // con el bucle en marcha, el siguiente frame ya usa la skin nueva
     },
     destroy() {
       destroyed = true;
