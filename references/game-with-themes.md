@@ -5,7 +5,7 @@ Lo mantiene el agente `skin-designer` (un juego por ejecución). No lo reordenes
 
 ## Sistema base de skins
 
-- Estado: En spec <!-- Pendiente | En spec | Implementado -->
+- Estado: Implementado <!-- Pendiente | En spec | Implementado -->
 - Spec: `specs/10-skins-sistema.md`
 
 ## Estado por juego

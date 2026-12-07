@@ -1,6 +1,6 @@
 # SPEC SKINS 00 — Sistema base de skins de juego
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 05, SPEC 07
 > **Date:** 2026-12-07
 > **Objective:** Añadir a la plataforma un sistema opcional y retrocompatible de skins visuales (`clasico`, `neon`, `retro`) por juego, con tipos y paletas compartidas, una extensión opcional del contrato de motores y un selector en `/juegos/[id]/jugar` que recuerda la elección en `localStorage`.
