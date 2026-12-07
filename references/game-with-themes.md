@@ -12,7 +12,7 @@ Lo mantiene el agente `skin-designer` (un juego por ejecución). No lo reordenes
 
 | Juego      | clasico | neon | retro | Estado    | Spec | Fecha |
 | ---------- | ------- | ---- | ----- | --------- | ---- | ----- |
-| asteroides | spec    | spec | spec  | En spec   | `specs/11-skins-asteroides.md` | 2026-12-07 |
+| asteroides | ✓       | ✓    | ✓     | Implementado | `specs/11-skins-asteroides.md` | 2026-12-07 |
 | tetris     | —       | —    | —     | Sin skins | —    | —     |
-| arkanoid   | —       | —    | —     | Sin skins | —    | —     |
-| snake      | —       | —    | —     | Sin skins | —    | —     |
+| arkanoid   | spec    | spec | spec  | En spec   | `specs/13-skins-arkanoid.md` | 2026-12-07 |
+| snake      | spec    | spec | spec  | En spec   | `specs/12-skins-snake.md` | 2026-12-07 |
