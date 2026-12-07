@@ -58,7 +58,7 @@ export function loadSpritesheet(
 // Dibuja la fruta centrada en la celda, conservando la proporción (máx. 36 px).
 export function drawFruit(
   ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
+  source: CanvasImageSource,
   sprite: Sprite,
   col: number,
   row: number,
@@ -68,5 +68,5 @@ export function drawFruit(
   const dh = sprite.h * scale;
   const dx = col * CELL + (CELL - dw) / 2;
   const dy = HUD_H + row * CELL + (CELL - dh) / 2;
-  ctx.drawImage(img, sprite.x, sprite.y, sprite.w, sprite.h, dx, dy, dw, dh);
+  ctx.drawImage(source, sprite.x, sprite.y, sprite.w, sprite.h, dx, dy, dw, dh);
 }

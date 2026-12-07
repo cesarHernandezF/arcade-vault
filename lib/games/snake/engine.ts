@@ -80,6 +80,8 @@ export const createEngine: CreateEngine = (
   let rafId: number | null = null;
   let lastTime: number | null = null;
   let sheet: HTMLImageElement | null = null;
+  // Copias teñidas de la hoja (solo skins con fruitTint), creadas bajo demanda y cacheadas por color
+  const tintedSheets = new Map<string, HTMLCanvasElement>();
   // ── Emisión de eventos (solo cuando el valor cambia) ───────────────────────
   function setScore(v: number) {
     if (v === score) return;
@@ -217,6 +219,25 @@ export const createEngine: CreateEngine = (
     c.textAlign = "right";
     c.fillText(`Nivel: ${level}`, CANVAS_W - HUD_PAD, HUD_H / 2);
   }
+  // Fuente de la fruta: la hoja original o su silueta teñida (mismo tamaño, mismas coordenadas)
+  function fruitSource(img: HTMLImageElement): CanvasImageSource {
+    const tint = skin.fruitTint;
+    if (tint === null) return img;
+    let tinted = tintedSheets.get(tint);
+    if (!tinted) {
+      tinted = document.createElement("canvas");
+      tinted.width = img.naturalWidth;
+      tinted.height = img.naturalHeight;
+      const tc = tinted.getContext("2d");
+      if (!tc) return img;
+      tc.drawImage(img, 0, 0);
+      tc.globalCompositeOperation = "source-in";
+      tc.fillStyle = tint;
+      tc.fillRect(0, 0, tinted.width, tinted.height);
+      tintedSheets.set(tint, tinted);
+    }
+    return tinted;
+  }
   function drawBoard() {
     for (let row = 0; row < ROWS; row++)
       for (let col = 0; col < COLS; col++) {
@@ -273,7 +294,7 @@ export const createEngine: CreateEngine = (
     c.fillRect(0, 0, CANVAS_W, CANVAS_H);
     if (!sheet) return;
     drawBoard();
-    drawFruit(c, sheet, FRUITS[fruitName], fruit.col, fruit.row);
+    drawFruit(c, fruitSource(sheet), FRUITS[fruitName], fruit.col, fruit.row);
     drawSnake();
     drawHud();
     if (state === "ready") {
@@ -348,6 +369,7 @@ export const createEngine: CreateEngine = (
       destroyed = true;
       stopLoop();
       cancelLoad();
+      tintedSheets.clear();
       window.removeEventListener("keydown", onKeyDown);
     },
   };
