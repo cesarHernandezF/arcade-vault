@@ -1,0 +1,2 @@
+- [Criterios comunes de skins](skins-criterios-comunes.md) — decisiones del sistema 00 y roles de color neon/retro a reutilizar
+- [Skins Asteroides](project_skins_asteroides.md) — paletas hex y ratios mínimas (2026-12-07), decisión del usuario pendiente
