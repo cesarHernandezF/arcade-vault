@@ -11,7 +11,7 @@ export const DEFAULT_GAME_META: GameMeta = { initialLives: 3, lines: false, skin
 export const GAME_META: Record<string, Partial<GameMeta>> = {
   asteroides: { skins: true },
   tetris: { initialLives: 1, lines: true },
-  snake: { initialLives: 1 },
+  snake: { initialLives: 1, skins: true },
 };
 export const GAME_ENGINES: Record<string, () => Promise<{ createEngine: CreateEngine }>> = {
   asteroides: () => import("@/lib/games/asteroides/engine"),
