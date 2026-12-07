@@ -1,4 +1,5 @@
-import type { CreateEngine, GameEngine, GameEvents } from "@/lib/game-engine";
+import type { CreateEngine, EngineOptions, GameEngine, GameEvents } from "@/lib/game-engine";
+import { DEFAULT_SKIN, isSkinId, type SkinId } from "@/lib/game-skins";
 import {
   CANVAS_H,
   CANVAS_W,
@@ -58,11 +59,12 @@ const OPPOSITE: Record<Dir, Dir> = { up: "down", down: "up", left: "right", righ
 export const createEngine: CreateEngine = (
   canvas: HTMLCanvasElement,
   events: GameEvents,
+  options?: EngineOptions,
 ): GameEngine => {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No se pudo obtener el contexto 2D del canvas");
   const c: CanvasRenderingContext2D = ctx;
-  const skin: SnakeSkin = SNAKE_SKINS.clasico;
+  let skin: SnakeSkin = SNAKE_SKINS[isSkinId(options?.skin) ? options.skin : DEFAULT_SKIN];
   // ── Estado (vive en el closure) ────────────────────────────────────────────
   let snake: Cell[] = []; // snake[0] es la cabeza
   let dir: Dir = "right";
@@ -364,6 +366,12 @@ export const createEngine: CreateEngine = (
       if (destroyed) return;
       endGame();
       if (paused) draw();
+    },
+    setSkin(id: SkinId) {
+      if (destroyed || !isSkinId(id)) return;
+      skin = SNAKE_SKINS[id];
+      // Con el bucle en marcha el siguiente frame ya usa la skin nueva
+      if (paused || !sheet) draw();
     },
     destroy() {
       destroyed = true;
