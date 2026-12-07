@@ -1,6 +1,6 @@
 # SPEC SKINS 03 — Skins de Arkanoid (clásico, neón y retro)
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** `specs/10-skins-sistema.md` (SPEC SKINS 00), SPEC 08 (`specs/08-arkanoid-juego.md`)
 > **Date:** 2026-12-07
 > **Objective:** Dar a Arkanoid las skins `clasico` (el spritesheet actual sin cambios), `neon` (ladrillos de tubo de neón con glow sobre los tokens de la plataforma) y `retro` (monitor de fósforo blanco-azulado de 4 colores con scanlines), todas con contraste WCAG verificado sobre fondo oscuro.
@@ -203,7 +203,7 @@ El texto del overlay se mide contra el fondo: el velo de cada skin compuesto sob
 
 | Par                                                   | Ratio   | Mínimo | Cumple                                             |
 | ----------------------------------------------------- | ------- | ------ | -------------------------------------------------- |
-| Ladrillo `red` (medido `#a42b3f`) / fondo             | 3.00:1  | 3:1    | Sí (en el límite)                                  |
+| Ladrillo `red` (medido `#a42b3f`) / fondo             | 2.996:1 | 3:1    | **No**: excepción aceptada (ver Decisions y Risks) |
 | Ladrillo `magenta` violeta (medido `#5c2ec6`) / fondo | 2.66:1  | 3:1    | **No**: excepción aceptada (ver Decisions y Risks) |
 | Ladrillo `green` azul (medido `#498ed5`) / fondo      | 6.11:1  | 3:1    | Sí                                                 |
 | Ladrillo `hotpink` naranja (medido `#d06525`) / fondo | 5.57:1  | 3:1    | Sí                                                 |
@@ -216,7 +216,7 @@ El texto del overlay se mide contra el fondo: el velo de cada skin compuesto sob
 | Puntaje blanco al 80 % (≈ `#cccccc`) / fondo          | 13.08:1 | 4.5:1  | Sí                                                 |
 | Pista blanco al 65 % (≈ `#a6a6a6`) / fondo            | 8.63:1  | 4.5:1  | Sí                                                 |
 
-Mínimas: entidades 3.00:1 (`red`; 2.66:1 y 2.06:1 con las excepciones de `magenta` y `gray`), texto 8.63:1 (pista). Valores medidos en el paso 0 con `getImageData` (media de los píxeles opacos de cada sprite).
+Mínimas: entidades 2.996:1 (`red`), 2.66:1 (`magenta`) y 2.06:1 (`gray`), las tres excepciones aceptadas, texto 8.63:1 (pista). Valores medidos en el paso 0 con `getImageData` (media de los píxeles opacos de cada sprite).
 
 **`neon`** (fondo `#0a0a0f`, `L = 0.0031` ≤ 0.0109). La ratio de los ladrillos es la de su borde (`stroke`), que es lo que define el contorno.
 
@@ -289,7 +289,7 @@ En Arkanoid el color del ladrillo **no indica un tipo ni un estado**: todos se r
 
 - [ ] El fondo del canvas de cada skin tiene luminancia relativa ≤ 0.0109 (`#1a1a24`): `#000000`, `#0a0a0f` y `#070a12`.
 - [ ] En `neon` y `retro`, ladrillos, paleta, pelota e iconos de vidas tienen contraste ≥ 3:1 contra el fondo (tablas de contraste, incluido el peor caso con scanlines en `retro`).
-- [ ] En `clasico`, todos los sprites medidos en el paso 0 tienen contraste ≥ 3:1 salvo los ladrillos `gray` y `magenta` (violeta), que quedan documentados como excepciones.
+- [ ] En `clasico`, todos los sprites medidos en el paso 0 tienen contraste ≥ 3:1 salvo los ladrillos `gray`, `magenta` (violeta) y `red`, que quedan documentados como excepciones.
 - [ ] El texto del HUD (`Score:`, `Nivel:`), los títulos de los overlays, el puntaje y la pista tienen contraste ≥ 4.5:1 contra el fondo en las tres skins, incluido el peor caso con scanlines en `retro`.
 - [ ] En `retro`, en cada nivel, dos filas adyacentes de ladrillos nunca comparten a la vez intensidad y estilo (macizo o hueco).
 
@@ -355,7 +355,7 @@ En Arkanoid el color del ladrillo **no indica un tipo ni un estado**: todos se r
 - **No:** copiar la estética de una recreativa o consola comercial concreta. La skin es un estilo genérico de monitor de fósforo.
 - **Sí:** el velo del overlay pasa a ser token de la skin, con el tono del fondo en `neon` y `retro`. Un velo negro puro sobre el fondo azulado de `retro` se vería como una mancha gris; con su propio tono el overlay compuesto sobre el fondo queda igual al fondo.
 - **Sí:** el bucle sigue esperando al spritesheet también en `neon` y `retro`. Mantiene el arranque de SPEC 08 y permite volver a `clasico` en caliente sin cargas pendientes.
-- **Sí (medido en el paso 0, 2026-12-07):** aceptar los ladrillos `gray` (2.06:1) y `magenta` violeta (2.66:1) de `clasico` por debajo de 3:1. El promedio incluye el biselado oscuro; la mayor parte del ladrillo es más clara. `clasico` debe ser idéntico al original; `neon` (6.28:1) y `retro` (3.39:1 en el peor caso) lo corrigen.
+- **Sí (medido en el paso 0, 2026-12-07):** aceptar los ladrillos `gray` (2.06:1), `magenta` violeta (2.66:1) y `red` (2.996:1, a una milésima del mínimo) de `clasico` por debajo de 3:1. El promedio incluye el biselado oscuro; la mayor parte del ladrillo es más clara. `clasico` debe ser idéntico al original; `neon` (6.28:1) y `retro` (3.39:1 en el peor caso) lo corrigen.
 - **Sí:** explosiones sin glow y exentas del mínimo de contraste mientras se desvanecen. Son efímeras (150 ms) y decorativas, como las partículas de Asteroides.
 - **Sí:** doble HUD, pausa y FIN de React, y `saveScore` genérico sin cambios (decisiones cerradas de SPEC 05, SPEC 06 y SPEC 08).
 
@@ -365,7 +365,7 @@ En Arkanoid el color del ladrillo **no indica un tipo ni un estado**: todos se r
 
 | Riesgo                                                                                                                                                          | Mitigación                                                                                                                                                                                              |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Los ladrillos `gray` (2.06:1) y `magenta` violeta (2.66:1) de `clasico` quedan por debajo de 3:1 (medido)                                                       | Es el sprite original y `clasico` no puede cambiar; se documenta como excepción (medida en el paso 0). `neon` y `retro` los corrigen. Si la revisión no lo acepta, se reabre en otra spec (no en esta). |
+| Los ladrillos `gray` (2.06:1), `magenta` violeta (2.66:1) y `red` (2.996:1) de `clasico` quedan por debajo de 3:1 (medido)                                      | Es el sprite original y `clasico` no puede cambiar; se documenta como excepción (medida en el paso 0). `neon` y `retro` los corrigen. Si la revisión no lo acepta, se reabre en otra spec (no en esta). |
 | Los colores de los sprites de `clasico` son estimados a ojo del spritesheet                                                                                     | El paso 0 los mide con `getImageData` y actualiza la tabla antes de implementar; el criterio de `clasico` depende de esa medición.                                                                      |
 | Dibujar con formas en `neon` y `retro` se lee como "cambiar sprites", que el sistema base deja fuera                                                            | Las cajas, posiciones e hitboxes son idénticas y solo cambia el color y la representación; queda razonado en Decisions para que el revisor lo confirme o lo rechace.                                    |
 | Los nombres de `BlockColor` no coinciden con el tono del sprite, y al pasar de `clasico` a `neon` una fila turquesa se vuelve cian o una naranja se vuelve rosa | Es esperado: cada skin tiene su paleta. La tabla del inventario documenta la discrepancia.                                                                                                              |

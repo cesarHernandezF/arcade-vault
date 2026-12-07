@@ -14,5 +14,5 @@ Lo mantiene el agente `skin-designer` (un juego por ejecución). No lo reordenes
 | ---------- | ------- | ---- | ----- | --------- | ---- | ----- |
 | asteroides | ✓       | ✓    | ✓     | Implementado | `specs/11-skins-asteroides.md` | 2026-12-07 |
 | tetris     | —       | —    | —     | Sin skins | —    | —     |
-| arkanoid   | spec    | spec | spec  | En spec   | `specs/13-skins-arkanoid.md` | 2026-12-07 |
+| arkanoid   | ✓       | ✓    | ✓     | Implementado | `specs/13-skins-arkanoid.md` | 2026-12-07 |
 | snake      | ✓       | ✓    | ✓     | Implementado | `specs/12-skins-snake.md` | 2026-12-07 |
