@@ -145,6 +145,28 @@ export default function GamePlayer({ game }: { game: Game }) {
               <div className="v">{lines}</div>
             </div>
           )}
+          {meta.skins && (
+            <div className="hud-stat">
+              <label className="l" htmlFor="skin-select">
+                Skin
+              </label>
+              <select
+                id="skin-select"
+                className="skin-select"
+                value={skin}
+                onChange={(e) => {
+                  if (isSkinId(e.target.value)) chooseSkin(e.target.value);
+                  e.target.blur();
+                }}
+              >
+                {SKIN_IDS.map((id) => (
+                  <option key={id} value={id}>
+                    {SKIN_LABELS[id]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
         <div className="hud-actions">
           <button
@@ -217,25 +239,6 @@ export default function GamePlayer({ game }: { game: Game }) {
           <span>CARGA · 1MB</span>
         </div>
       </div>
-      {meta.skins && (
-        <div className="skin-picker" role="group" aria-label="Skin del juego">
-          <span className="skin-picker-label">SKIN</span>
-          {SKIN_IDS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              className={`chip${skin === id ? " active" : ""}`}
-              aria-pressed={skin === id}
-              onClick={(e) => {
-                chooseSkin(id);
-                e.currentTarget.blur();
-              }}
-            >
-              {SKIN_LABELS[id]}
-            </button>
-          ))}
-        </div>
-      )}
       {over && (
         <div className="modal-bd">
           <div className="modal">

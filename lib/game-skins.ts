@@ -1,11 +1,11 @@
 // Sistema base de skins de juego (SPEC 10). Sin dependencias de window, document ni React.
 export type SkinId = "clasico" | "neon" | "retro";
-export const SKIN_IDS: readonly SkinId[] = ["clasico", "neon", "retro"];
+export const SKIN_IDS: readonly SkinId[] = ["clasico", "retro", "neon"]; // orden del desplegable
 export const DEFAULT_SKIN: SkinId = "clasico";
 export const SKIN_LABELS: Record<SkinId, string> = {
-  clasico: "CLÁSICO",
-  neon: "NEÓN",
-  retro: "RETRO",
+  clasico: "Classic",
+  neon: "Neon",
+  retro: "Retro",
 };
 export interface SkinEffects {
   glow: number; // shadowBlur en px para entidades; 0 = sin glow

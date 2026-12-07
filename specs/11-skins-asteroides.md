@@ -209,7 +209,7 @@ Las partículas son decorativas y se desvanecen hasta alfa 0: su ratio se da con
 2. Cambiar `draw(ctx)` por `draw(ctx, skin: AsteroidesSkin)` en las cinco clases de `entities.ts` y sustituir los colores 7 a 13 del mapeo. En `engine.ts`, sustituir los colores 1 a 6 y pasar siempre `ASTEROIDES_SKINS.clasico`. Sin glow ni scanlines todavía. Prueba manual: `/juegos/asteroides/jugar` se ve igual que la captura de referencia (nave, asteroides, power-up, llama, explosión, HUD y `GAME OVER`).
 3. En `engine.ts`, resolver la skin inicial desde `options?.skin`, guardarla en el closure e implementar `setSkin` (redibuja si está en pausa). Prueba manual: `npm run build` sin errores; con `skins` aún en `false` el juego sigue en `clasico`.
 4. Aplicar los efectos: glow según `skin.effects.glow` en las entidades y el título listados en "Efectos", con `shadowBlur` restaurado a 0, y `drawScanlines` al final de `draw()` si `skin.effects.scanlines`. Prueba manual: `clasico` sigue igual a la captura de referencia.
-5. Añadir `asteroides: { skins: true }` a `GAME_META` en `lib/games/registry.ts`. Prueba manual: aparece el selector bajo el marco CRT; `NEÓN` y `RETRO` cambian el canvas al instante sin reiniciar la partida; recargar conserva la elección.
+5. Añadir `asteroides: { skins: true }` a `GAME_META` en `lib/games/registry.ts`. Prueba manual: aparece el desplegable `Skin` en el HUD, tras NIVEL; `Neon` y `Retro` cambian el canvas al instante sin reiniciar la partida; recargar conserva la elección.
 6. Verificar con Playwright a 1280 px las tres skins con una partida en curso (nave propulsando, al menos un power-up visible si es posible y una explosión) y la pantalla `GAME OVER` de cada una. Guardar `.playwright-screenshots/skins-asteroides-clasico-1280.png`, `skins-asteroides-neon-1280.png`, `skins-asteroides-retro-1280.png` y sus variantes `-gameover`. Revisar la consola sin errores. Repetir a 375 px. Ejecutar `npm run lint` y `npm run build`.
 
 ---
@@ -221,7 +221,7 @@ Las partículas son decorativas y se desvanecen hasta alfa 0: su ratio se da con
 - [ ] `lib/games/asteroides/skins.ts` exporta `AsteroidesSkin` y `ASTEROIDES_SKINS` con las tres skins y exactamente los hex de la tabla de paletas.
 - [ ] `grep -nE "#[0-9a-fA-F]{3,6}|rgba\(" lib/games/asteroides/engine.ts lib/games/asteroides/entities.ts` no devuelve ningún color literal (solo llamadas a `rgba(` del helper con tokens de la skin).
 - [ ] Los 13 colores del inventario usan el token indicado en la tabla de mapeo.
-- [ ] `GAME_META.asteroides` es `{ skins: true }` y `/juegos/asteroides/jugar` muestra el selector con `CLÁSICO`, `NEÓN` y `RETRO`.
+- [ ] `GAME_META.asteroides` es `{ skins: true }` y `/juegos/asteroides/jugar` muestra el desplegable `Skin` con `Classic`, `Retro` y `Neon`.
 
 ### Contraste (modo oscuro)
 
@@ -244,7 +244,7 @@ Las partículas son decorativas y se desvanecen hasta alfa 0: su ratio se da con
 - [ ] Cambiar de skin con el juego en PAUSA redibuja el canvas con la skin nueva y el juego sigue en pausa.
 - [ ] Cambiar de skin en la pantalla `GAME OVER` la redibuja con la skin nueva y el modal sigue abierto.
 - [ ] Tras perder una vida, pasar de nivel, "JUGAR DE NUEVO" o reiniciar con Espacio, la skin elegida se mantiene.
-- [ ] Tras elegir `RETRO` y recargar, la partida nueva arranca en `retro`.
+- [ ] Tras elegir `Retro` y recargar, la partida nueva arranca en `retro`.
 - [ ] Tras hacer clic en una skin, `Space` dispara y las flechas giran y propulsan la nave.
 
 ### Regresiones

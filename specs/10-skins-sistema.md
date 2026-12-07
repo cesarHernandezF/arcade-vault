@@ -23,7 +23,7 @@ Brechas con el código actual y su resolución:
 | El motor no recibe opciones al crearse           | Tercer parámetro opcional `options?: EngineOptions` en `CreateEngine`. Los motores actuales lo ignoran.       |
 | No se puede cambiar el aspecto con el juego vivo | Método opcional `setSkin?(skin)` en `GameEngine`. Solo lo implementan los motores con skins.                  |
 | La plataforma no sabe qué juegos tienen skins    | Campo `skins: boolean` en `GameMeta`, `false` por defecto.                                                    |
-| No hay selector ni persistencia                  | Grupo de chips en `GamePlayer` y clave `av-skin:<id>` en `localStorage`, leída tras el montaje con try/catch. |
+| No hay selector ni persistencia                  | Desplegable `<select>` en el HUD de `GamePlayer` y clave `av-skin:<id>` en `localStorage`, leída tras el montaje con try/catch. |
 | Cada juego reinventaría las scanlines y `rgba`   | Helpers compartidos `rgba(hex, alpha)` y `drawScanlines(ctx, w, h)` en `lib/game-skins.ts`.                   |
 
 ---
@@ -37,7 +37,7 @@ Brechas con el código actual y su resolución:
 - Campo `skins` en `GameMeta` y `DEFAULT_GAME_META` (`lib/games/registry.ts`), con `false` por defecto. Esta spec no activa `skins` en ningún juego.
 - `components/game-canvas.tsx`: prop opcional `skin`, paso de `{ skin }` al crear el motor y llamada a `setSkin` cuando cambia.
 - `components/game-player.tsx`: estado `skin`, lectura y escritura de `av-skin:<id>` con try/catch, y selector de skin (solo si `meta.skins`).
-- Clase `.skin-picker` en `app/globals.css` (contenedor del selector; los botones reutilizan `.chip` y `.chip.active`).
+- Clase `.skin-select` en `app/globals.css` (estilo del desplegable `<select>`; la etiqueta reutiliza `.hud-stat .l`).
 - Convención para las paletas de cada juego: `lib/games/<id>/skins.ts` exporta un `SkinSet` con las tres skins.
 
 **Out of scope (para specs futuras):**
@@ -59,12 +59,12 @@ Brechas con el código actual y su resolución:
 
 ```ts
 export type SkinId = "clasico" | "neon" | "retro";
-export const SKIN_IDS: readonly SkinId[] = ["clasico", "neon", "retro"];
+export const SKIN_IDS: readonly SkinId[] = ["clasico", "retro", "neon"]; // orden del desplegable
 export const DEFAULT_SKIN: SkinId = "clasico";
 export const SKIN_LABELS: Record<SkinId, string> = {
-  clasico: "CLÁSICO",
-  neon: "NEÓN",
-  retro: "RETRO",
+  clasico: "Classic",
+  neon: "Neon",
+  retro: "Retro",
 };
 
 export interface SkinEffects {
@@ -154,8 +154,8 @@ export const DEFAULT_GAME_META: GameMeta = { initialLives: 3, lines: false, skin
 
 - `GameCanvas` recibe `skin?: SkinId`. La guarda en una ref (`skinRef`) para que el efecto que crea el motor siga dependiendo solo de `id`. Al crear el motor pasa `{ skin: skinRef.current }` si hay skin, y nada si no la hay. Un segundo efecto sobre `[skin]` llama a `engine?.setSkin?.(skin)`.
 - `GamePlayer` tiene el estado `skin` (inicial `DEFAULT_SKIN`). Solo si `meta.skins`: lee `av-skin:<id>` tras el montaje, pasa `skin` a `GameCanvas` y muestra el selector. Si `meta.skins` es `false`, no pasa `skin` y no lee ni escribe `localStorage`.
-- Selector: `<div className="skin-picker" role="group" aria-label="Skin del juego">` justo debajo del `.crt` (después de `.crt-bottom`). Contiene la etiqueta `SKIN` y un `<button className="chip">` por cada `SKIN_IDS`, con el texto de `SKIN_LABELS`, `aria-pressed` y la clase `active` en la skin actual. Cada clic aplica la skin, la guarda y llama a `e.currentTarget.blur()` para que Espacio y las flechas vuelvan al juego (como PAUSA y FIN).
-- `.skin-picker`: `display: flex`, `gap: 6px`, `flex-wrap: wrap`, `justify-content: center`, `align-items: center`, `margin-top: 12px`. La etiqueta `SKIN` usa `var(--pixel)` a 9 px y `var(--ink-dim)`, igual que las etiquetas `.l` del HUD. Se diseña con `/frontend-design` dentro del estilo neón existente: no introduce colores nuevos.
+- Selector: un `<div className="hud-stat">` dentro del primer grupo del `.player-hud`, **después de NIVEL (y de LINES si existe)** y antes de los botones PAUSA, FIN y SALIR. Contiene `<label className="l" htmlFor="skin-select">Skin</label>` y `<select id="skin-select" className="skin-select" value={skin}>` con un `<option>` por cada `SKIN_IDS` (orden Classic, Retro, Neon; texto de `SKIN_LABELS`). Al cambiar, aplica la skin, la guarda y llama a `e.currentTarget.blur()` para que Espacio y las flechas vuelvan al juego.
+- `.skin-select`: `font-family: var(--pixel)`, fondo `var(--bg-2)`, borde `1px solid var(--line)`, texto `var(--ink)`, `color-scheme: dark`, `cursor: pointer`, y anillo de foco visible (`:focus-visible`). La etiqueta `Skin` es la de `.hud-stat .l`. Diseño tomado del mockup aportado por el usuario; no introduce colores nuevos.
 
 ---
 
@@ -165,7 +165,7 @@ export const DEFAULT_GAME_META: GameMeta = { initialLives: 3, lines: false, skin
 1. Crear `lib/game-skins.ts` con los tipos, constantes, `isSkinId`, `skinStorageKey`, `rgba` y `drawScanlines`. Prueba manual: `npm run lint` y `npm run build` sin errores; ningún archivo existente cambia.
 2. Extender `lib/game-engine.ts` con `EngineOptions`, el tercer parámetro opcional de `CreateEngine` y `setSkin?` en `GameEngine`. Añadir `skins: false` a `GameMeta` y `DEFAULT_GAME_META` en `lib/games/registry.ts`. Prueba manual: `npm run build` sin errores y los cuatro juegos siguen jugables y con el mismo aspecto.
 3. En `components/game-canvas.tsx`, añadir la prop `skin`, `skinRef`, el paso de `options` al crear el motor y el efecto que llama a `setSkin?`. Prueba manual: los cuatro juegos se ven igual; salir y volver a entrar no duplica bucles (un disparo en Asteroides crea una sola bala).
-4. En `components/game-player.tsx`, añadir el estado `skin`, la lectura y escritura de `av-skin:<id>` con try/catch, y el selector condicionado a `meta.skins`. Añadir `.skin-picker` en `app/globals.css`. Prueba manual: con `skins: false` en todos los juegos no aparece el selector en ninguna ruta de jugar y `localStorage` no gana claves `av-skin:*`. Para probar el selector antes de que exista un juego con skins, poner `skins: true` en un juego en local, comprobar que aparece y que la clave se escribe, y **revertir** ese cambio antes del commit.
+4. En `components/game-player.tsx`, añadir el estado `skin`, la lectura y escritura de `av-skin:<id>` con try/catch, y el selector condicionado a `meta.skins`. Añadir `.skin-select` en `app/globals.css`. Prueba manual: con `skins: false` en todos los juegos no aparece el selector en ninguna ruta de jugar y `localStorage` no gana claves `av-skin:*`. Para probar el selector antes de que exista un juego con skins, poner `skins: true` en un juego en local, comprobar que aparece y que la clave se escribe, y **revertir** ese cambio antes del commit.
 5. Verificar con Playwright a 1280 px y 375 px `/juegos/asteroides/jugar`, `/juegos/tetris/jugar`, `/juegos/arkanoid/jugar` y `/juegos/snake/jugar` (capturas en `.playwright-screenshots/`, p. ej. `skins-sistema-<id>-1280.png`) y comparar con capturas tomadas antes del paso 1. Ejecutar `npm run lint` y `npm run build`.
 
 ---
@@ -185,13 +185,13 @@ export const DEFAULT_GAME_META: GameMeta = { initialLives: 3, lines: false, skin
 
 - [ ] Con `skins: false`, `/juegos/<id>/jugar` no muestra el grupo `Skin del juego` para ninguno de los cuatro juegos.
 - [ ] Con `skins: false`, jugar no crea claves `av-skin:*` en `localStorage`.
-- [ ] Con `skins: true` en un juego, el selector muestra `CLÁSICO`, `NEÓN` y `RETRO` debajo del marco CRT, con `CLÁSICO` activo (`aria-pressed="true"`) en la primera visita.
+- [ ] Con `skins: true` en un juego, el HUD muestra, tras NIVEL, un desplegable `Skin` con `Classic`, `Retro` y `Neon`, con `Classic` seleccionado en la primera visita.
 - [ ] Elegir una skin guarda su id en `av-skin:<id>` y, al recargar la página, esa skin queda activa en el selector y en el canvas.
 - [ ] Con `av-skin:<id>` igual a `"azul"` o vacío, la página carga con `clasico` sin errores en consola.
 - [ ] Con `localStorage` bloqueado (`getItem` y `setItem` lanzan), la página carga con `clasico`, el selector funciona durante la sesión y no hay errores no capturados.
 - [ ] Cambiar de skin no reinicia la partida: puntaje, vidas, nivel y posición de las entidades se conservan y no se emite `onRestart`.
 - [ ] Cambiar de skin con el juego en pausa redibuja el canvas con la skin nueva y el juego sigue en pausa.
-- [ ] Tras hacer clic en una skin, `Space` y las flechas controlan el juego (el botón no conserva el foco).
+- [ ] Tras elegir una skin en el desplegable, `Space` y las flechas controlan el juego (el `<select>` no conserva el foco).
 - [ ] `restart()`, "JUGAR DE NUEVO" y el reinicio desde el canvas conservan la skin elegida.
 - [ ] La skin de un juego no cambia la de otro (`av-skin:asteroides` y `av-skin:tetris` son independientes).
 
@@ -227,9 +227,9 @@ export const DEFAULT_GAME_META: GameMeta = { initialLives: 3, lines: false, skin
 - **No:** una paleta global única para todos los juegos. Cada juego tiene entidades distintas (piezas, ladrillos, frutas) que necesitan colores con nombre propios.
 - **Sí:** clave `av-skin:<id>` por juego, leída tras el montaje con try/catch. Sigue el patrón de `av_player_name` y evita errores de hidratación.
 - **No:** una única clave global de skin. El jugador puede preferir `retro` en un juego y `neon` en otro.
-- **Sí:** selector con chips (`.chip`) y `blur()` tras el clic. Reutiliza estilos del Salón y no captura las flechas.
-- **No:** `<select>` nativo. Con el foco en el `<select>`, las flechas cambiarían de skin en lugar de mover la nave.
-- **Sí:** selector debajo del marco CRT. El HUD de la plataforma ya está lleno y a 375 px se desbordaría.
+- **Sí:** selector en el HUD, tras NIVEL, como desplegable `<select>` con `blur()` tras cambiar. Es lo que pidió el usuario con un mockup; ocupa poco y encaja con los `.hud-stat`.
+- **No:** grupo de chips ni selector bajo el marco CRT (decisión inicial del borrador, sustituida por petición del usuario). El riesgo del `<select>` nativo (las flechas cambiarían la skin con el foco en él) se mitiga con `blur()` tras cada cambio.
+- **Sí:** etiquetas en inglés (`Classic`, `Retro`, `Neon`) y orden Classic, Retro, Neon, como en el mockup del usuario, aunque el resto de la interfaz está en español.
 - **Sí:** helpers `rgba` y `drawScanlines` compartidos. Las tres primeras specs de juego los necesitan y así las scanlines son iguales en todos.
 - **Sí:** scanlines dibujadas dentro del canvas, al final de `draw()`. Así se ven en las capturas y no dependen del CSS del marco.
 - **No:** scanlines con CSS sobre `.crt-screen`. Afectarían a todos los juegos y skins, y no se pueden desactivar por skin.
@@ -244,12 +244,12 @@ export const DEFAULT_GAME_META: GameMeta = { initialLives: 3, lines: false, skin
 | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | El efecto de `GameCanvas` pasa a depender de `skin` y recrea el motor en cada cambio    | La skin inicial se lee de `skinRef`; el efecto de creación sigue con `[id]`. Un criterio verifica que cambiar de skin no reinicia. |
 | La skin guardada se lee después de crear el motor y la primera imagen sale en `clasico` | El efecto sobre `[skin]` llama a `setSkin` en cuanto llega el valor guardado. El parpadeo dura como mucho un frame.                |
-| El botón de skin conserva el foco y Espacio vuelve a pulsarlo en lugar de disparar      | `blur()` tras el clic; el motor ya ignora eventos cuyo `target` es `BUTTON`.                                                       |
+| El `<select>` conserva el foco y las flechas cambian la skin en lugar de mover la nave | `blur()` tras cada cambio; el motor ya ignora eventos cuyo `target` es `SELECT` o `BUTTON` (verificar en cada motor). |
 | `setSkin` en pausa no se ve porque el bucle está parado                                 | Regla del contrato: con el motor en pausa, `setSkin` redibuja un frame.                                                            |
 | `shadowBlur` en skins con glow baja los FPS con muchas entidades                        | Las specs de juego no aplican glow a partículas ni al texto del HUD; se verifica con Playwright que no hay tirones visibles.       |
 | Las scanlines encima del HUD bajan el contraste del texto                               | Alfa fija de 0,15; cada spec de juego calcula el contraste en el peor caso (fila de scanline).                                     |
 | Un juego activa `skins: true` sin implementar `setSkin`                                 | `setSkin?` es opcional en el tipo; cada spec de juego incluye un criterio que verifica el cambio en caliente.                      |
-| El selector a 375 px desborda junto a la línea `.crt-bottom`                            | `.skin-picker` usa `flex-wrap`; un criterio verifica que no hay scroll horizontal.                                                 |
+| El desplegable desborda el HUD a 375 px                                                 | `.player-hud` ya envuelve (`flex-wrap`); un criterio verifica que no hay scroll horizontal.                                        |
 
 ---
 
