@@ -21,7 +21,6 @@ import {
   INITIAL_LIVES,
   MAX_DT,
   MAX_LEVEL,
-  OVERLAY_BG,
   OVERLAY_HINT_FONT,
   OVERLAY_SCORE_FONT,
   OVERLAY_TITLE_FONT,
@@ -38,6 +37,7 @@ import {
   WIN_TEXT,
 } from "./constants";
 import { LEVELS, type BlockColor } from "./levels";
+import { ARKANOID_SKINS } from "./skins";
 import { EXPLOSION_FRAMES, SPRITES, drawFrame, drawSprite, loadSpritesheet } from "./sprites";
 type State = "playing" | "gameover" | "win";
 interface Block {
@@ -67,6 +67,7 @@ export const createEngine: CreateEngine = (
   if (!ctx) throw new Error("No se pudo obtener el contexto 2D del canvas");
   const c: CanvasRenderingContext2D = ctx;
   // ── Estado (vive en el closure) ────────────────────────────────────────────
+  const skin = ARKANOID_SKINS.clasico; // paso 3: pasa a `let` y se resuelve desde options
   const paddle = { x: 0, y: PADDLE_Y, w: PADDLE_W, h: PADDLE_H };
   const ball = { x: 0, y: 0, w: BALL_W, h: BALL_H, vx: BASE_BALL_VX, vy: BASE_BALL_VY };
   const keys: Record<Key, boolean> = { ArrowLeft: false, ArrowRight: false };
@@ -253,24 +254,24 @@ export const createEngine: CreateEngine = (
     paddle.x = Math.max(0, Math.min(W - paddle.w, mouseX - paddle.w / 2));
   };
   // ── Dibujo ─────────────────────────────────────────────────────────────────
-  function drawOverlay(title: string, font: string) {
-    c.fillStyle = OVERLAY_BG;
+  function drawOverlay(title: string, font: string, titleColor: string) {
+    c.fillStyle = skin.overlay;
     c.fillRect(0, 0, W, H);
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillStyle = "#fff";
+    c.fillStyle = titleColor;
     c.font = font;
     c.fillText(title, W / 2, H / 2 - 20);
     c.font = OVERLAY_SCORE_FONT;
-    c.fillStyle = "rgba(255,255,255,0.8)";
+    c.fillStyle = skin.overlayScore;
     c.fillText(`PUNTAJE: ${score}`, W / 2, H / 2 + 40);
     c.font = OVERLAY_HINT_FONT;
-    c.fillStyle = "rgba(255,255,255,0.65)";
+    c.fillStyle = skin.hudDim;
     c.fillText(RESTART_HINT, W / 2, H / 2 + 72);
   }
   function draw() {
     c.globalAlpha = 1;
-    c.fillStyle = "#000";
+    c.fillStyle = skin.bg;
     c.fillRect(0, 0, W, H);
     if (!sheet) return;
     for (const b of blocks)
@@ -285,7 +286,7 @@ export const createEngine: CreateEngine = (
     drawSprite(c, sheet, SPRITES.paddle, paddle.x, paddle.y, paddle.w, paddle.h);
     drawSprite(c, sheet, SPRITES.ball, ball.x, ball.y, ball.w, ball.h);
     if (state === "playing") {
-      c.fillStyle = "#fff";
+      c.fillStyle = skin.hud;
       c.font = HUD_FONT;
       c.textBaseline = "top";
       c.textAlign = "left";
@@ -297,8 +298,8 @@ export const createEngine: CreateEngine = (
         drawSprite(c, sheet, SPRITES.ball, bx, HUD_PAD, HUD_LIFE_SIZE, HUD_LIFE_SIZE);
       }
     }
-    if (state === "gameover") drawOverlay(GAME_OVER_TEXT, OVERLAY_TITLE_FONT);
-    if (state === "win") drawOverlay(WIN_TEXT, OVERLAY_WIN_FONT);
+    if (state === "gameover") drawOverlay(GAME_OVER_TEXT, OVERLAY_TITLE_FONT, skin.danger);
+    if (state === "win") drawOverlay(WIN_TEXT, OVERLAY_WIN_FONT, skin.accent);
   }
   // ── Bucle principal ────────────────────────────────────────────────────────
   function loop(ts: number) {
