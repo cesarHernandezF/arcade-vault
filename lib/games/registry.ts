@@ -5,8 +5,9 @@ import type { CreateEngine } from "@/lib/game-engine";
 export interface GameMeta {
   initialLives: number; // vidas con las que arranca el HUD de la plataforma
   lines: boolean; // muestra el stat LINES en el HUD de la plataforma
+  skins: boolean; // el motor acepta options.skin e implementa setSkin; GamePlayer muestra el selector
 }
-export const DEFAULT_GAME_META: GameMeta = { initialLives: 3, lines: false };
+export const DEFAULT_GAME_META: GameMeta = { initialLives: 3, lines: false, skins: false };
 export const GAME_META: Record<string, Partial<GameMeta>> = {
   tetris: { initialLives: 1, lines: true },
   snake: { initialLives: 1 },
