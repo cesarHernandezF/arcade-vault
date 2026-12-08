@@ -1,6 +1,6 @@
 # SPEC 15 — Apariencia del mando táctil igual al gamepad MK-II
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 14 (`specs/14-controles-tactiles-moviles.md`, mando táctil y layout móvil)
 > **Date:** 2026-12-07
 > **Objective:** Rediseñar el aspecto del mando táctil de `/juegos/[id]/jugar` para que sea igual al gamepad neón de `references/gamepad-assets/` (carcasa con borde doble, cruceta de teclas biseladas con gema central, botones B cian y A magenta con relieve y brillo), conservando sin cambios su comportamiento, su mapa de teclas y el layout móvil de la SPEC 14.
@@ -141,7 +141,7 @@ Cian, magenta, `--ink-dim` y `--line` salen de los tokens de la plataforma. `--y
 
 - [ ] Existen las capturas `gamepad-<id>-375.png` y `gamepad-<id>-667x375.png` de los cuatro juegos en `.playwright-screenshots/`, y la de 375 px se parece visualmente a `gamepad-neon.png`.
 - [ ] La consola no muestra errores ni advertencias de hidratación en las cuatro rutas de jugar, en móvil y en escritorio.
-- [ ] Contraste ≥ 3:1 de las flechas y del borde de los botones contra su fondo, y ≥ 4.5:1 del rótulo `--pixel` (`--ink-dim` sobre la carcasa); si `--ink-dim` no alcanza, se sube a `--ink`.
+- [x] Contraste ≥ 3:1 de las flechas y del borde de A/B contra su fondo, y ≥ 4.5:1 del rótulo `--pixel` (`--ink-dim` sobre la carcasa); si `--ink-dim` no alcanza, se sube a `--ink`. Medido: flechas 5.5–6.3:1, borde de A/B 5.1–14.4:1, rótulo 5.4–6.2:1. El borde y el relleno de las teclas de la cruceta quedan fuera de este criterio (ver Decisions).
 - [ ] `npm run lint` termina sin errores ni advertencias.
 - [ ] `npm run build` termina sin errores.
 
@@ -157,6 +157,8 @@ Cian, magenta, `--ink-dim` y `--line` salen de los tokens de la plataforma. `--y
 - **Sí:** solo la gema central con animación de pulso. Rompe la regla "sin animaciones propias" de la SPEC 14 para este único elemento, con `prefers-reduced-motion` como salida. Decisión del usuario.
 - **No:** anillo punteado de A/B, `:hover` y resaltado por teclado físico. No aplican en táctil o en el mando oculto de escritorio. Decisión del usuario.
 - **No:** mostrar el mando en escritorio. La SPEC 14 lo restringe a `(pointer: coarse)` y esta spec no reabre esa decisión.
+- **Sí:** mantener el borde y el relleno de las teclas de la cruceta tal como en la referencia (borde blanco al 5 %), aunque su contraste contra la carcasa (1.1–1.3:1) no llegue a 3:1. La tecla se identifica por el relieve inferior, la sombra y la flecha (≥ 5.5:1), y subir el borde la alejaría de `gamepad-neon.png`. El criterio de contraste de bordes se aplica solo a A/B. Decisión del usuario, tomada en el Paso 5.
+- **Sí:** separación de **8 px** (`--pad-gap`) entre las teclas de la cruceta, en lugar de los 3 px de la tabla de Riesgos, para cumplir el criterio de separación ≥ 8 px entre objetivos. El mando mide 186 px de alto en 375×667 (límite 200).
 - **Sí:** variables `--pad-*` locales a `.touch-pad` para las superficies oscuras de la referencia, en lugar de nuevos tokens globales. El mando es el único consumidor y así `:root` no cambia.
 - **Sí:** respuesta al pulsar con `.is-pressed` (estado de React ya existente) además de `:active`, para que el efecto siga el puntero capturado incluso si el dedo se desliza fuera del botón.
 - **No:** editar la SPEC 14 (ya `Implementado`). Esta spec la complementa y lo visual contradictorio se resuelve aquí.
