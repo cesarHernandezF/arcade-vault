@@ -11,11 +11,12 @@ const ARIA_LABELS: Record<PadControl, string> = {
   a: "Botón A",
   b: "Botón B",
 };
-const GLYPHS: Partial<Record<PadControl, string>> = {
-  left: "◀",
-  right: "▶",
-  up: "▲",
-  down: "▼",
+// Triángulos del gamepad MK-II de referencia (viewBox 24×24).
+const ARROW_PATHS: Partial<Record<PadControl, string>> = {
+  up: "M12 4 L20 16 L4 16 Z",
+  right: "M8 4 L20 12 L8 20 Z",
+  down: "M4 8 L20 8 L12 20 Z",
+  left: "M16 4 L16 20 L4 12 Z",
 };
 // Los motores escuchan `keydown`/`keyup` en `window` y leen `e.code`; ninguno comprueba `isTrusted`.
 function emit(type: "keydown" | "keyup", code: string) {
@@ -113,6 +114,16 @@ export default function TouchControls({ map, active }: TouchControlsProps) {
       "aria-label": isAction && label ? label : ARIA_LABELS[control],
       onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
     };
+    const arrow = ARROW_PATHS[control];
+    const face = arrow ? (
+      <svg className="pad-arrow" viewBox="0 0 24 24" aria-hidden="true">
+        <path d={arrow} fill="currentColor" />
+      </svg>
+    ) : (
+      <span className="pad-letter" aria-hidden="true">
+        {control.toUpperCase()}
+      </span>
+    );
     const button = binding ? (
       <button
         {...common}
@@ -125,11 +136,11 @@ export default function TouchControls({ map, active }: TouchControlsProps) {
         onPointerCancel={(e) => release(control, e.pointerId)}
         onLostPointerCapture={(e) => release(control, e.pointerId)}
       >
-        <span aria-hidden="true">{GLYPHS[control] ?? control.toUpperCase()}</span>
+        {face}
       </button>
     ) : (
       <button {...common} aria-disabled="true">
-        <span aria-hidden="true">{GLYPHS[control] ?? control.toUpperCase()}</span>
+        {face}
       </button>
     );
     if (!isAction) return button;
@@ -151,6 +162,9 @@ export default function TouchControls({ map, active }: TouchControlsProps) {
         {renderButton("left")}
         {renderButton("right")}
         {renderButton("down")}
+        <div className="pad-hub" aria-hidden="true">
+          <span className="pad-hub-gem" />
+        </div>
       </div>
       <div className="pad-actions">
         {renderButton("b")}

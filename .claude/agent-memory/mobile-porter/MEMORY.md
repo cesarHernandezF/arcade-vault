@@ -1,0 +1,1 @@
+- [Criterios móvil comunes](movil-criterios-comunes.md) — reglas heredadas de SPEC 14 a reutilizar en toda auditoría

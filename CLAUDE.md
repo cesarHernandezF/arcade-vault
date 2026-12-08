@@ -87,6 +87,7 @@ Other specs: `01` UI screens MVP, `02` home, `03` about + Resend contact, `04` S
 - `references/source-assets/`: raw assets for from-scratch games (e.g. `snake-assets`).
 - `references/game-suggestions-todo.md`: To Do de juegos sugeridos por el subagente `game-planner` (lo mantiene el agente).
 - `references/game-with-themes.md`: estado de skins (`clasico`, `neon`, `retro`) por juego y del sistema base (lo mantiene el subagente `skin-designer`).
+- `references/mobile-status.md`: estado de la adaptación móvil por área del sitio (lo mantiene el subagente `mobile-porter`).
 - `demos/`: standalone demo components.
 
 ## Skills and tooling
@@ -117,6 +118,11 @@ Project subagents live in `.claude/agents/`:
   - Escribe la spec en `specs/skins/NN-skins-<id>.md` (estado `Borrador`) y, la primera vez, la del sistema base `specs/skins/00-skins-sistema.md` (tipo `SkinId`, `createEngine(canvas, events, options?)`, selector en el player con `localStorage`).
   - Lleva el registro en `references/game-with-themes.md` (solo cambia la fila del juego pedido); no sobrescribe juegos ya `En spec` o `Implementado`. Memoria propia (`memory: project`); Supabase en solo lectura; no toca código.
   - Flujo: `skin-designer <id>` → revisar y pasar a `Aprobado` → mover a `specs/` → `/spec-impl` → marcar `Implementado` en `game-with-themes.md`.
+
+- `mobile-porter` (`.claude/agents/mobile-porter.md`): audita en móvil (navegador táctil, vertical y horizontal) **un solo área por ejecución** (`layout`, `home`, `biblioteca`, `ficha`, `salon`, `acceso`, `acerca` o `jugar-<id>`; p. ej. "usa mobile-porter para biblioteca"), usando `specs/14-controles-tactiles-moviles.md` como referencia.
+  - Necesita `npm run dev` en marcha; mide con Playwright (360×640, 375×667, 412×915, 667×375): scroll horizontal, objetivos táctiles < 48 px, texto pequeño, inputs < 16 px, consola. Capturas en `.playwright-screenshots/movil-<area>-<ancho>.png`.
+  - Escribe la spec en `specs/mobile/NN-mobile-<area>.md` (estado `Borrador`) y lleva el registro en `references/mobile-status.md` (solo cambia la fila pedida; si no hay problemas marca `OK` sin spec). Memoria propia (`memory: project`); Supabase en solo lectura; no toca código.
+  - Flujo: `mobile-porter <área>` → revisar y pasar a `Aprobado` → mover a `specs/` → `/spec-impl` → marcar `Implementado` en `mobile-status.md`.
 
 Hook (`.claude/settings.json`): after every `Write|Edit|MultiEdit`, `.claude/hooks/format-and-lint.mjs` runs Prettier and ESLint on the touched file (skips `node_modules`, `.next`, `references`, `.claude`).
 
