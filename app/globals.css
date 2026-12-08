@@ -751,37 +751,72 @@ a { color: inherit; text-decoration: none; }
   .av-player.has-pad .crt-screen {
     border-radius: 11px;
   }
-  /* --- mando: cruceta a la izquierda, A/B en diagonal a la derecha --- */
+  /* --- mando (SPEC 15): carcasa con cruceta a la izquierda y B/A en fila a la derecha --- */
+  .touch-pad {
+    --pad-shell-top: #1c1c28;
+    --pad-shell-bot: #0c0c14;
+    --pad-key-top: #1a1a25;
+    --pad-key-bot: #0a0a12;
+    --pad-edge: #050507;
+    --pad-hub-top: #181822;
+    --pad-hub-bot: #08080d;
+    --pad-key: 48px;
+    --pad-gap: 8px;
+    --pad-ab: 64px;
+  }
   .av-player.has-pad .touch-pad {
+    position: relative;
     display: grid;
     grid-template-columns: auto auto;
     justify-content: space-between;
     align-items: center;
     margin-top: 8px;
-    padding: 6px 12px;
+    padding: 12px 20px;
+    background: linear-gradient(180deg, var(--pad-shell-top) 0%, var(--pad-shell-bot) 100%);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow:
+      0 24px 60px -30px rgba(0, 245, 255, 0.4),
+      0 0 0 1px rgba(255, 255, 255, 0.02),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.6);
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
   }
-  .pad-dpad {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(3, 56px);
-    grid-template-rows: repeat(3, 56px);
-    grid-template-areas:
-      ". up ."
-      "left . right"
-      ". down .";
-    gap: 8px;
-  }
-  /* Base oscura de la cruceta, detrás de las cuatro teclas. */
-  .pad-dpad::before {
+  /* Marco interior y textura de puntos: nunca interceptan toques. */
+  .touch-pad::before,
+  .touch-pad::after {
     content: "";
     position: absolute;
+    pointer-events: none;
+  }
+  .touch-pad::before {
+    inset: 4px;
+    border: 1px solid rgba(0, 245, 255, 0.14);
+    border-radius: 12px;
+  }
+  .touch-pad::after {
     inset: 0;
-    border-radius: 50%;
-    background: var(--bg-2);
-    border: 1px solid var(--line);
+    background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 8px 8px;
+    border-radius: inherit;
+    opacity: 0.6;
+  }
+  .pad-dpad,
+  .pad-actions {
+    position: relative;
+    z-index: 1;
+  }
+  .pad-dpad {
+    display: grid;
+    grid-template-columns: repeat(3, var(--pad-key));
+    grid-template-rows: repeat(3, var(--pad-key));
+    grid-template-areas:
+      ". up ."
+      "left hub right"
+      ". down .";
+    gap: var(--pad-gap);
   }
   .pad-up {
     grid-area: up;
@@ -795,26 +830,41 @@ a { color: inherit; text-decoration: none; }
   .pad-down {
     grid-area: down;
   }
+  /* Cubo central con gema en rombo que pulsa. */
+  .pad-hub {
+    grid-area: hub;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 50%, var(--pad-hub-top) 0%, var(--pad-hub-bot) 80%);
+    border: 1px solid rgba(0, 245, 255, 0.15);
+    border-radius: 6px;
+    box-shadow:
+      inset 0 0 12px rgba(0, 0, 0, 0.8),
+      inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    pointer-events: none;
+  }
+  .pad-hub-gem {
+    width: 12px;
+    height: 12px;
+    background: var(--cyan);
+    box-shadow:
+      0 0 10px var(--cyan),
+      inset 0 0 4px rgba(0, 0, 0, 0.5);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    animation: pulse-led 2s ease-in-out infinite;
+  }
   .pad-actions {
     display: grid;
     grid-template-columns: auto auto;
-    grid-template-rows: 1fr 1fr;
-    gap: 8px 12px;
-    align-self: stretch;
+    column-gap: 18px;
+    align-items: start;
   }
   .pad-action {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
-  }
-  .pad-action-b {
-    grid-area: 1 / 1;
-    align-self: start;
-  }
-  .pad-action-a {
-    grid-area: 2 / 2;
-    align-self: end;
+    gap: 12px;
   }
   .pad-label {
     font-family: var(--pixel);
@@ -831,71 +881,110 @@ a { color: inherit; text-decoration: none; }
     padding: 0;
     font-family: var(--pixel);
     color: var(--ink-dim);
-    background: var(--bg-3);
-    border: 1px solid var(--line);
     cursor: pointer;
     touch-action: none;
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 80ms,
+      box-shadow 140ms,
+      color 140ms,
+      border-color 140ms,
+      background 140ms;
   }
+  .touch-pad .pad-btn > * {
+    pointer-events: none;
+  }
+  /* Teclas de la cruceta: degradado, relieve inferior y flecha SVG. */
   .pad-dpad .pad-btn {
-    width: 56px;
-    height: 56px;
+    width: var(--pad-key);
+    height: var(--pad-key);
     border-radius: 10px;
-    font-size: 18px;
-  }
-  .pad-actions .pad-btn {
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    font-size: 16px;
-    border-width: 2px;
-  }
-  .touch-pad .pad-btn.pad-up,
-  .touch-pad .pad-btn.pad-left,
-  .touch-pad .pad-btn.pad-right,
-  .touch-pad .pad-btn.pad-down {
-    --pad-color: var(--cyan);
-    --pad-glow: 0, 245, 255;
-  }
-  .touch-pad .pad-btn.pad-a {
-    --pad-color: var(--magenta);
-    --pad-glow: 255, 0, 110;
-    color: var(--magenta);
-    border-color: var(--magenta);
-  }
-  .touch-pad .pad-btn.pad-b {
-    --pad-color: var(--yellow);
-    --pad-glow: 245, 255, 0;
-    color: var(--yellow);
-    border-color: var(--yellow);
-  }
-  /* Única respuesta: iluminado y 1 px hacia abajo. */
-  .touch-pad .pad-btn:active,
-  .touch-pad .pad-btn.is-pressed {
-    color: var(--pad-color);
-    border-color: var(--pad-color);
-    background: rgba(var(--pad-glow), 0.14);
+    background: linear-gradient(180deg, var(--pad-key-top), var(--pad-key-bot));
+    border: 1px solid rgba(255, 255, 255, 0.05);
     box-shadow:
-      0 0 12px rgba(var(--pad-glow), 0.55),
-      inset 0 0 8px rgba(var(--pad-glow), 0.3);
-    transform: translateY(1px);
+      0 4px 0 var(--pad-edge),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.6);
+  }
+  .pad-arrow {
+    width: 22px;
+    height: 22px;
+    transition: filter 140ms;
+  }
+  .pad-dpad .pad-btn:active:not([aria-disabled="true"]),
+  .pad-dpad .pad-btn.is-pressed {
+    transform: translateY(3px);
+    color: var(--cyan);
+    background: linear-gradient(180deg, #08161e, #030a0e);
+    border-color: var(--cyan);
+    box-shadow:
+      0 1px 0 var(--pad-edge),
+      inset 0 0 16px rgba(0, 245, 255, 0.45),
+      0 0 16px rgba(0, 245, 255, 0.5);
+  }
+  .pad-dpad .pad-btn:active:not([aria-disabled="true"]) .pad-arrow,
+  .pad-dpad .pad-btn.is-pressed .pad-arrow {
+    filter: drop-shadow(0 0 6px var(--cyan)) drop-shadow(0 0 12px var(--cyan));
+  }
+  /* Botones B (cian) y A (magenta): esfera con brillo, relieve y letra con resplandor. */
+  .pad-actions .pad-btn {
+    width: var(--pad-ab);
+    height: var(--pad-ab);
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    background:
+      radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.25), transparent 50%),
+      radial-gradient(circle at 50% 55%, var(--ab-mid), var(--ab-deep) 75%);
+    box-shadow:
+      0 6px 0 var(--pad-edge),
+      0 0 22px var(--ab-glow),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      inset 0 -4px 8px rgba(0, 0, 0, 0.4);
+  }
+  .pad-actions .pad-btn.pad-a {
+    color: var(--magenta);
+    --ab-mid: rgba(255, 0, 110, 0.7);
+    --ab-deep: rgba(110, 0, 40, 0.95);
+    --ab-glow: rgba(255, 0, 110, 0.4);
+  }
+  .pad-actions .pad-btn.pad-b {
+    color: var(--cyan);
+    --ab-mid: rgba(0, 200, 230, 0.7);
+    --ab-deep: rgba(0, 50, 70, 0.95);
+    --ab-glow: rgba(0, 245, 255, 0.4);
+  }
+  .pad-letter {
+    position: relative;
+    z-index: 2;
+    font-size: 18px;
+    color: #fff;
+    letter-spacing: 0.02em;
+    text-shadow:
+      0 0 8px currentColor,
+      0 0 18px currentColor,
+      0 1px 0 rgba(0, 0, 0, 0.6);
+  }
+  .pad-actions .pad-btn:active:not([aria-disabled="true"]),
+  .pad-actions .pad-btn.is-pressed {
+    transform: translateY(4px) scale(0.97);
+    box-shadow:
+      0 1px 0 var(--pad-edge),
+      0 0 36px var(--ab-glow),
+      inset 0 0 18px rgba(0, 0, 0, 0.5);
   }
   .touch-pad .pad-btn:focus-visible {
     outline: 2px solid var(--cyan);
     outline-offset: 2px;
   }
-  /* Control sin función en este juego: atenuado y sin respuesta. */
+  /* Control sin función en este juego: atenuado, sin resplandor ni respuesta. */
   .touch-pad .pad-btn[aria-disabled="true"] {
     opacity: 0.3;
     cursor: default;
-    box-shadow: none;
     transform: none;
-    background: var(--bg-3);
-    color: var(--ink-dim);
-    border-color: var(--line);
+    box-shadow: 0 4px 0 var(--pad-edge);
   }
   /* --- pie: PAUSA, FIN, SALIR y skin en una sola fila --- */
   .av-player.has-pad .touch-footer {
@@ -920,8 +1009,25 @@ a { color: inherit; text-decoration: none; }
     padding: 0 4px;
   }
 }
+/* Pulso suave de la gema central del mando (SPEC 15). */
+@keyframes pulse-led {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pad-hub-gem {
+    animation: none;
+  }
+}
 /* Horizontal: cruceta | canvas + pie | botones A/B. */
 @media (pointer: coarse) and (orientation: landscape) {
+  /* Con `display: contents` los pseudo-elementos de la carcasa serian celdas de la rejilla. */
+  .av-player.has-pad .touch-pad::before,
+  .av-player.has-pad .touch-pad::after {
+    display: none;
+  }
   .av-player.has-pad {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
