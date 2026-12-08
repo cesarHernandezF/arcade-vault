@@ -717,6 +717,259 @@ a { color: inherit; text-decoration: none; }
   background: var(--green); box-shadow: 0 0 6px var(--green);
 }
 
+/* ===== player: mando táctil (SPEC 14) ===== */
+/* Fuera de punteros táctiles el mando y el pie no existen visualmente. */
+.touch-pad,
+.touch-footer {
+  display: none;
+}
+@media (pointer: coarse) {
+  /* Sin recarga al deslizar hacia abajo y sin zoom por doble toque en la zona de juego. */
+  html:has(.av-player.has-pad) {
+    overscroll-behavior-y: none;
+  }
+  .av-player.has-pad canvas,
+  .av-player.has-pad .touch-pad {
+    touch-action: manipulation;
+  }
+  .av-player.has-pad {
+    margin: 8px auto 0;
+    padding: 0 8px 16px;
+  }
+  .av-player.has-pad .player-hud,
+  .av-player.has-pad .crt-bottom {
+    display: none;
+  }
+  /* El marco CRT se reduce a un borde fino: el canvas ocupa todo el ancho. */
+  .av-player.has-pad .crt {
+    padding: 0;
+    border-radius: 12px;
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 12px 40px -16px rgba(0, 245, 255, 0.35);
+  }
+  .av-player.has-pad .crt-screen {
+    border-radius: 11px;
+  }
+  /* --- mando: cruceta a la izquierda, A/B en diagonal a la derecha --- */
+  .av-player.has-pad .touch-pad {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    padding: 6px 12px;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .pad-dpad {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(3, 56px);
+    grid-template-areas:
+      ". up ."
+      "left . right"
+      ". down .";
+    gap: 8px;
+  }
+  /* Base oscura de la cruceta, detrás de las cuatro teclas. */
+  .pad-dpad::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+  }
+  .pad-up {
+    grid-area: up;
+  }
+  .pad-left {
+    grid-area: left;
+  }
+  .pad-right {
+    grid-area: right;
+  }
+  .pad-down {
+    grid-area: down;
+  }
+  .pad-actions {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-rows: 1fr 1fr;
+    gap: 8px 12px;
+    align-self: stretch;
+  }
+  .pad-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .pad-action-b {
+    grid-area: 1 / 1;
+    align-self: start;
+  }
+  .pad-action-a {
+    grid-area: 2 / 2;
+    align-self: end;
+  }
+  .pad-label {
+    font-family: var(--pixel);
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    color: var(--ink-dim);
+  }
+  .touch-pad .pad-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 0;
+    font-family: var(--pixel);
+    color: var(--ink-dim);
+    background: var(--bg-3);
+    border: 1px solid var(--line);
+    cursor: pointer;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pad-dpad .pad-btn {
+    width: 56px;
+    height: 56px;
+    border-radius: 10px;
+    font-size: 18px;
+  }
+  .pad-actions .pad-btn {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    font-size: 16px;
+    border-width: 2px;
+  }
+  .touch-pad .pad-btn.pad-up,
+  .touch-pad .pad-btn.pad-left,
+  .touch-pad .pad-btn.pad-right,
+  .touch-pad .pad-btn.pad-down {
+    --pad-color: var(--cyan);
+    --pad-glow: 0, 245, 255;
+  }
+  .touch-pad .pad-btn.pad-a {
+    --pad-color: var(--magenta);
+    --pad-glow: 255, 0, 110;
+    color: var(--magenta);
+    border-color: var(--magenta);
+  }
+  .touch-pad .pad-btn.pad-b {
+    --pad-color: var(--yellow);
+    --pad-glow: 245, 255, 0;
+    color: var(--yellow);
+    border-color: var(--yellow);
+  }
+  /* Única respuesta: iluminado y 1 px hacia abajo. */
+  .touch-pad .pad-btn:active,
+  .touch-pad .pad-btn.is-pressed {
+    color: var(--pad-color);
+    border-color: var(--pad-color);
+    background: rgba(var(--pad-glow), 0.14);
+    box-shadow:
+      0 0 12px rgba(var(--pad-glow), 0.55),
+      inset 0 0 8px rgba(var(--pad-glow), 0.3);
+    transform: translateY(1px);
+  }
+  .touch-pad .pad-btn:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+  /* Control sin función en este juego: atenuado y sin respuesta. */
+  .touch-pad .pad-btn[aria-disabled="true"] {
+    opacity: 0.3;
+    cursor: default;
+    box-shadow: none;
+    transform: none;
+    background: var(--bg-3);
+    color: var(--ink-dim);
+    border-color: var(--line);
+  }
+  /* --- pie: PAUSA, FIN, SALIR y skin en una sola fila --- */
+  .av-player.has-pad .touch-footer {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .touch-footer .btn,
+  .touch-footer .skin-select {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+  }
+  .touch-footer .btn {
+    padding: 0 8px;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+  }
+  .touch-footer .skin-select {
+    font-size: 10px;
+    padding: 0 4px;
+  }
+}
+/* Horizontal: cruceta | canvas + pie | botones A/B. */
+@media (pointer: coarse) and (orientation: landscape) {
+  .av-player.has-pad {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "dpad crt actions"
+      "dpad footer actions";
+    grid-template-rows: auto auto;
+    column-gap: 8px;
+    align-content: start;
+    padding: 0 8px 8px;
+  }
+  /* El contenedor desaparece: cruceta y botones se colocan directamente en la rejilla del player. */
+  .av-player.has-pad .touch-pad {
+    display: contents;
+  }
+  /* El alto del canvas se limita a la pantalla menos pie, márgenes y el nav sticky (66 px), conservando 4:3. */
+  .av-player.has-pad .crt {
+    grid-area: crt;
+    justify-self: center;
+    width: min(100%, calc((100dvh - 72px - 66px) * 4 / 3));
+  }
+  .av-player.has-pad .touch-footer {
+    grid-area: footer;
+  }
+  .av-player.has-pad .pad-dpad {
+    grid-area: dpad;
+    align-self: center;
+    grid-template-columns: repeat(3, 48px);
+    grid-template-rows: repeat(3, 48px);
+    gap: 6px;
+  }
+  .av-player.has-pad .pad-actions {
+    grid-area: actions;
+    align-self: center;
+    grid-template-rows: auto auto;
+    gap: 6px 8px;
+  }
+  .pad-dpad .pad-btn {
+    width: 48px;
+    height: 48px;
+    font-size: 16px;
+  }
+  .pad-actions .pad-btn {
+    width: 56px;
+    height: 56px;
+    font-size: 14px;
+  }
+}
 /* fake in-screen game */
 .game-arena {
   position: absolute; inset: 0;

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { saveScore } from "@/app/juegos/[id]/jugar/actions";
 import GameCanvas from "@/components/game-canvas";
+import TouchControls from "@/components/touch-controls";
 import type { GameEngine } from "@/lib/game-engine";
 import {
   DEFAULT_SKIN,
@@ -16,11 +17,14 @@ import {
 import type { Game } from "@/lib/games";
 import { DEFAULT_GAME_META, GAME_META } from "@/lib/games/registry";
 import { useSession } from "@/lib/session";
+import { TOUCH_MAPS } from "@/lib/touch-controls";
 const PLAYER_NAME_KEY = "av_player_name";
 export default function GamePlayer({ game }: { game: Game }) {
   const router = useRouter();
   const { user } = useSession();
   const meta = { ...DEFAULT_GAME_META, ...GAME_META[game.id] };
+  // Mando táctil: solo los juegos con entrada en TOUCH_MAPS; el CSS lo muestra con (pointer: coarse).
+  const pad = TOUCH_MAPS[game.id];
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(meta.initialLives);
   const [engineLevel, setEngineLevel] = useState(1);
@@ -118,7 +122,7 @@ export default function GamePlayer({ game }: { game: Game }) {
     }
   };
   return (
-    <div className="av-player fade-in">
+    <div className={`av-player${pad ? " has-pad" : ""} fade-in`}>
       <div className="player-hud">
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
           <div className="hud-stat">
@@ -239,6 +243,52 @@ export default function GamePlayer({ game }: { game: Game }) {
           <span>CARGA · 1MB</span>
         </div>
       </div>
+      {pad && (
+        <>
+          <TouchControls map={pad} active={!paused && !over} />
+          <div className="touch-footer">
+            <button
+              className="btn yellow"
+              onClick={(e) => {
+                setPaused((p) => !p);
+                e.currentTarget.blur();
+              }}
+            >
+              {paused ? "REANUDAR" : "PAUSA"}
+            </button>
+            <button
+              className="btn magenta"
+              onClick={(e) => {
+                finish();
+                e.currentTarget.blur();
+              }}
+            >
+              FIN
+            </button>
+            <Link href={`/juegos/${game.id}`} className="btn ghost">
+              SALIR
+            </Link>
+            {meta.skins && (
+              <select
+                id="skin-select-touch"
+                className="skin-select"
+                aria-label="Skin"
+                value={skin}
+                onChange={(e) => {
+                  if (isSkinId(e.target.value)) chooseSkin(e.target.value);
+                  e.target.blur();
+                }}
+              >
+                {SKIN_IDS.map((id) => (
+                  <option key={id} value={id}>
+                    {SKIN_LABELS[id]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        </>
+      )}
       {over && (
         <div className="modal-bd">
           <div className="modal">
