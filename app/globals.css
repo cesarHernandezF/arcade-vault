@@ -920,6 +920,56 @@ a { color: inherit; text-decoration: none; }
     padding: 0 4px;
   }
 }
+/* Horizontal: cruceta | canvas + pie | botones A/B. */
+@media (pointer: coarse) and (orientation: landscape) {
+  .av-player.has-pad {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "dpad crt actions"
+      "dpad footer actions";
+    grid-template-rows: auto auto;
+    column-gap: 8px;
+    align-content: start;
+    padding: 0 8px 8px;
+  }
+  /* El contenedor desaparece: cruceta y botones se colocan directamente en la rejilla del player. */
+  .av-player.has-pad .touch-pad {
+    display: contents;
+  }
+  /* El alto del canvas se limita a la pantalla menos pie, márgenes y el nav sticky (66 px), conservando 4:3. */
+  .av-player.has-pad .crt {
+    grid-area: crt;
+    justify-self: center;
+    width: min(100%, calc((100dvh - 72px - 66px) * 4 / 3));
+  }
+  .av-player.has-pad .touch-footer {
+    grid-area: footer;
+  }
+  .av-player.has-pad .pad-dpad {
+    grid-area: dpad;
+    align-self: center;
+    grid-template-columns: repeat(3, 48px);
+    grid-template-rows: repeat(3, 48px);
+    gap: 6px;
+  }
+  .av-player.has-pad .pad-actions {
+    grid-area: actions;
+    align-self: center;
+    grid-template-rows: auto auto;
+    gap: 6px 8px;
+  }
+  .pad-dpad .pad-btn {
+    width: 48px;
+    height: 48px;
+    font-size: 16px;
+  }
+  .pad-actions .pad-btn {
+    width: 56px;
+    height: 56px;
+    font-size: 14px;
+  }
+}
 /* fake in-screen game */
 .game-arena {
   position: absolute; inset: 0;
