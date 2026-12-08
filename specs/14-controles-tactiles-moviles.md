@@ -1,6 +1,6 @@
 # SPEC 14 — Controles táctiles para jugar en móvil
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 05 (`specs/05-asteroides-juego.md`, contrato de motores), SPEC 07 (`specs/07-tetris-juego.md`, `GAME_META`), SPEC 10 (`specs/10-skins-sistema.md`, selector de skin)
 > **Date:** 2026-12-07
 > **Objective:** Hacer que los cuatro juegos se puedan jugar en un móvil de pantalla táctil, con el canvas arriba y debajo un mando simulado (cruceta de 4 direcciones y 2 botones de acción, igual en todos los juegos), usando el HUD del propio canvas y una barra de pausa en el pie, sin cambiar nada en escritorio.
