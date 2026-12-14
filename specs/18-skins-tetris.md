@@ -1,6 +1,6 @@
 # SPEC SKINS 05 — Skins de Tetris (clásico, neón y retro)
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** `specs/10-skins-sistema.md` (SPEC SKINS 00), `specs/07-tetris-juego.md` (SPEC 07, motor de Tetris)
 > **Date:** 2026-12-14
 > **Objective:** Dar a Tetris las skins `clasico` (el aspecto actual sin cambios), `neon` (tubos de neón con glow sobre los tokens de la plataforma) y `retro` (monitor de fósforo violeta y rosa de 5 colores con scanlines), con el selector de skin en la barra del HUD de `/juegos/tetris/jugar` y contraste WCAG verificado sobre fondo oscuro.
