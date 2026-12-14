@@ -19,4 +19,5 @@ export const GAME_ENGINES: Record<string, () => Promise<{ createEngine: CreateEn
   tetris: () => import("@/lib/games/tetris/engine"),
   arkanoid: () => import("@/lib/games/arkanoid/engine"),
   snake: () => import("@/lib/games/snake/engine"),
+  frogger: () => import("@/lib/games/frogger/engine"),
 };
