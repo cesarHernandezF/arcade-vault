@@ -10,7 +10,7 @@ export interface GameMeta {
 export const DEFAULT_GAME_META: GameMeta = { initialLives: 3, lines: false, skins: false };
 export const GAME_META: Record<string, Partial<GameMeta>> = {
   asteroides: { skins: true },
-  tetris: { initialLives: 1, lines: true },
+  tetris: { initialLives: 1, lines: true, skins: true },
   arkanoid: { skins: true },
   snake: { initialLives: 1, skins: true },
   frogger: { skins: true },
