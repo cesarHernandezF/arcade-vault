@@ -1,0 +1,557 @@
+import type { CreateEngine, GameEngine, GameEvents } from "@/lib/game-engine";
+import { checkGoal, checkRoadCollision, getSupport, isRiverRow } from "./collisions";
+import {
+  CANVAS_H,
+  CANVAS_W,
+  CELL,
+  COLOR_BG,
+  COLOR_CARS,
+  COLOR_DANGER,
+  COLOR_FROG,
+  COLOR_GOAL_BG,
+  COLOR_GOAL_BORDER,
+  COLOR_HUD,
+  COLOR_HUD_DIM,
+  COLOR_LOG,
+  COLOR_LOG_LINE,
+  COLOR_OVERLAY,
+  COLOR_RIVER,
+  COLOR_ROAD,
+  COLOR_SAFE,
+  COLOR_TRUCK_BODY,
+  COLOR_TRUCK_CAB,
+  COLOR_TURTLE,
+  COLOR_TURTLE_SHELL,
+  COLS,
+  GAME_OVER_TEXT,
+  GOAL_COUNT,
+  GOAL_STARTS,
+  GOAL_WIDTH,
+  HUD_FONT,
+  HUD_H,
+  HUD_PAD,
+  INITIAL_LIVES,
+  JUMP_MS,
+  MAP_H,
+  MAP_W,
+  MAP_X,
+  MAP_Y,
+  MAX_DT,
+  OVERLAY_HINT_FONT,
+  OVERLAY_SCORE_FONT,
+  OVERLAY_TITLE_FONT,
+  POINTS_GOAL,
+  POINTS_PER_ROW,
+  POINTS_ROUND,
+  POINTS_TIME_BONUS,
+  READY_FONT,
+  READY_TEXT,
+  RESTART_HINT,
+  ROWS,
+  ROW_GOALS,
+  ROW_ROAD_BOT,
+  ROW_ROAD_TOP,
+  ROW_START,
+  START_COL,
+  TIMER_BASE_S,
+  TIMER_MIN_S,
+  TIMER_STEP_S,
+  TURTLE_SUBMERGED_MS,
+  TURTLE_VISIBLE_MS,
+} from "./constants";
+import type { Direction, Entity, Frog, Lane } from "./entities";
+import { buildLanes, isTurtleSubmerged } from "./levels";
+type State = "ready" | "playing" | "gameover";
+const GAME_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "Enter"];
+const IGNORED_TARGETS = ["INPUT", "TEXTAREA", "BUTTON", "SELECT"];
+const KEY_TO_DIR: Record<string, Direction> = {
+  ArrowUp: "up",
+  KeyW: "up",
+  ArrowDown: "down",
+  KeyS: "down",
+  ArrowLeft: "left",
+  KeyA: "left",
+  ArrowRight: "right",
+  KeyD: "right",
+};
+const VECTORS: Record<Direction, { col: number; row: number }> = {
+  up: { col: 0, row: -1 },
+  down: { col: 0, row: 1 },
+  left: { col: -1, row: 0 },
+  right: { col: 1, row: 0 },
+};
+const TURTLE_PERIOD_MS = TURTLE_VISIBLE_MS + TURTLE_SUBMERGED_MS;
+export const createEngine: CreateEngine = (
+  canvas: HTMLCanvasElement,
+  events: GameEvents,
+): GameEngine => {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("No se pudo obtener el contexto 2D del canvas");
+  const c: CanvasRenderingContext2D = ctx;
+  // ── Estado (vive en el closure) ────────────────────────────────────────────
+  let lanes: Lane[] = [];
+  let frog: Frog = newFrog();
+  let facing: Direction = "up";
+  let pendingDir: Direction | null = null;
+  let goals: boolean[] = [];
+  let maxRow = ROW_START; // fila más alta alcanzada en la ronda (para los +10 por fila)
+  let score = 0;
+  let lives = INITIAL_LIVES;
+  let level = 1;
+  let timeLeft = 0; // segundos
+  let state: State = "ready";
+  let paused = false;
+  let destroyed = false;
+  let rafId: number | null = null;
+  let lastTime: number | null = null;
+  function newFrog(): Frog {
+    return {
+      col: START_COL,
+      row: ROW_START,
+      animating: false,
+      animT: 0,
+      targetCol: START_COL,
+      targetRow: ROW_START,
+    };
+  }
+  function roundSeconds(lv: number) {
+    return Math.max(TIMER_MIN_S, TIMER_BASE_S - (lv - 1) * TIMER_STEP_S);
+  }
+  // ── Emisión de eventos (solo cuando el valor cambia) ───────────────────────
+  function setScore(v: number) {
+    if (v === score) return;
+    score = v;
+    events.onScore(score);
+  }
+  function setLevel(v: number) {
+    if (v === level) return;
+    level = v;
+    events.onLevel(level);
+  }
+  // ── Lógica ─────────────────────────────────────────────────────────────────
+  function resetFrog() {
+    frog = newFrog();
+    facing = "up";
+    pendingDir = null;
+    maxRow = ROW_START;
+    timeLeft = roundSeconds(level);
+  }
+  // Estado inicial: se emite de forma incondicional (React ya pudo reiniciar su estado).
+  function initGame() {
+    score = 0;
+    lives = INITIAL_LIVES;
+    level = 1;
+    goals = Array.from({ length: GOAL_COUNT }, () => false);
+    lanes = buildLanes(level);
+    state = "ready";
+    resetFrog();
+    events.onScore(score);
+    events.onLives(lives);
+    events.onLevel(level);
+  }
+  function restartFromCanvas() {
+    events.onRestart();
+    initGame();
+  }
+  function endGame() {
+    if (state === "gameover") return;
+    state = "gameover";
+    pendingDir = null;
+    if (lives !== 0) {
+      lives = 0;
+      events.onLives(0);
+    }
+    events.onGameOver(score);
+  }
+  // Muerte: resta una vida; con 0 termina la partida, si no la rana vuelve a la salida.
+  function killFrog() {
+    lives--;
+    events.onLives(lives);
+    if (lives <= 0) {
+      lives = 0;
+      state = "gameover";
+      pendingDir = null;
+      events.onGameOver(score);
+      return;
+    }
+    resetFrog();
+  }
+  // Ronda completada: nivel +1, carriles más rápidos, bocas vacías, rana y tiempo reiniciados.
+  function completeRound() {
+    setScore(score + POINTS_ROUND);
+    setLevel(level + 1);
+    lanes = buildLanes(level);
+    goals = goals.map(() => false);
+    resetFrog();
+  }
+  function moveLanes(dt: number) {
+    for (const lane of lanes) {
+      const delta = (lane.speed * lane.dir * dt) / 1000;
+      for (const e of lane.entities) {
+        e.col += delta;
+        if (lane.dir === 1 && e.col >= COLS) e.col -= lane.loop;
+        else if (lane.dir === -1 && e.col + e.width <= 0) e.col += lane.loop;
+        if (e.type === "turtle" && e.cycleMs !== undefined) {
+          e.cycleMs = (e.cycleMs + dt) % TURTLE_PERIOD_MS;
+          e.submerged = isTurtleSubmerged(e.cycleMs);
+        }
+      }
+    }
+  }
+  // Se ejecuta al aterrizar un salto: puntos por fila, metas y peligros de la celda destino.
+  function resolveLanding() {
+    if (frog.row < maxRow) {
+      setScore(score + (maxRow - frog.row) * POINTS_PER_ROW);
+      maxRow = frog.row;
+    }
+    if (frog.row === ROW_GOALS) {
+      const i = checkGoal(frog, goals);
+      if (i === -1) {
+        killFrog();
+        return;
+      }
+      goals[i] = true;
+      setScore(score + POINTS_GOAL + Math.floor(timeLeft) * POINTS_TIME_BONUS);
+      if (goals.every(Boolean)) completeRound();
+      else resetFrog();
+    }
+  }
+  // Peligros continuos con la rana quieta: vehículos, agua, tortuga sumergida o salir del mapa.
+  function checkHazards(dt: number): boolean {
+    if (checkRoadCollision(frog, lanes)) return true;
+    if (isRiverRow(frog.row)) {
+      const support = getSupport(frog, lanes);
+      if (!support) return true;
+      const lane = lanes.find((l) => l.row === frog.row);
+      if (lane) frog.col += (lane.speed * lane.dir * dt) / 1000; // viaja con el apoyo
+      const center = frog.col + 0.5;
+      if (center < 0 || center > COLS) return true;
+    }
+    return false;
+  }
+  function startJump(dir: Direction) {
+    const v = VECTORS[dir];
+    facing = dir;
+    // Sobre un tronco la rana tiene columna fraccionaria: el salto se ajusta a la celda más cercana
+    const targetCol = Math.round(frog.col) + v.col;
+    const targetRow = frog.row + v.row;
+    if (targetCol < 0 || targetCol >= COLS || targetRow < 0 || targetRow >= ROWS) return;
+    frog.animating = true;
+    frog.animT = 0;
+    frog.targetCol = targetCol;
+    frog.targetRow = targetRow;
+  }
+  function update(dt: number) {
+    if (state !== "playing") return;
+    moveLanes(dt);
+    timeLeft -= dt / 1000;
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      killFrog();
+      return;
+    }
+    if (frog.animating) {
+      frog.animT += dt;
+      if (frog.animT >= JUMP_MS) {
+        frog.col = frog.targetCol;
+        frog.row = frog.targetRow;
+        frog.animating = false;
+        frog.animT = 0;
+        resolveLanding();
+        if (state !== "playing") return;
+        if (checkRoadCollision(frog, lanes)) killFrog();
+        else if (isRiverRow(frog.row) && !getSupport(frog, lanes)) killFrog();
+      }
+      return;
+    }
+    if (checkHazards(dt)) {
+      killFrog();
+      return;
+    }
+    if (pendingDir) {
+      const dir = pendingDir;
+      pendingDir = null;
+      startJump(dir);
+    }
+  }
+  // ── Input ──────────────────────────────────────────────────────────────────
+  const onKeyDown = (e: KeyboardEvent) => {
+    const t = e.target as HTMLElement | null;
+    if (t && IGNORED_TARGETS.includes(t.tagName)) return;
+    if (GAME_KEYS.includes(e.code)) e.preventDefault();
+    if (paused || destroyed) return;
+    if (state === "gameover") {
+      if (e.code === "Enter" && !e.repeat) restartFromCanvas();
+      return;
+    }
+    const dir = KEY_TO_DIR[e.code];
+    if (!dir || e.repeat) return;
+    if (state === "ready") state = "playing";
+    pendingDir = dir;
+  };
+  // ── Dibujo ─────────────────────────────────────────────────────────────────
+  function drawZones() {
+    for (let row = 0; row < ROWS; row++) {
+      let color = COLOR_SAFE;
+      if (row >= 1 && row <= 6) color = COLOR_RIVER;
+      else if (row >= ROW_ROAD_TOP && row <= ROW_ROAD_BOT) color = COLOR_ROAD;
+      c.fillStyle = color;
+      c.fillRect(0, row * CELL, MAP_W, CELL);
+    }
+    // Marcas discontinuas entre carriles de carretera
+    c.strokeStyle = "rgba(255, 255, 255, 0.25)";
+    c.lineWidth = 2;
+    c.setLineDash([16, 16]);
+    for (let row = ROW_ROAD_TOP + 1; row <= ROW_ROAD_BOT; row++) {
+      c.beginPath();
+      c.moveTo(0, row * CELL);
+      c.lineTo(MAP_W, row * CELL);
+      c.stroke();
+    }
+    c.setLineDash([]);
+  }
+  function drawGoals() {
+    for (let i = 0; i < GOAL_COUNT; i++) {
+      const x = GOAL_STARTS[i] * CELL;
+      const w = GOAL_WIDTH * CELL;
+      c.fillStyle = COLOR_GOAL_BG;
+      c.fillRect(x + 2, 2, w - 4, CELL - 4);
+      c.strokeStyle = COLOR_GOAL_BORDER;
+      c.lineWidth = 2;
+      c.strokeRect(x + 2, 2, w - 4, CELL - 4);
+      if (goals[i]) drawFrogShape(x + CELL, CELL / 2, "up", false, 0.8);
+    }
+  }
+  function drawEntity(e: Entity, lane: Lane) {
+    const x = e.col * CELL;
+    const y = lane.row * CELL;
+    const w = e.width * CELL;
+    if (e.type === "car") {
+      c.fillStyle = COLOR_CARS[lane.row % COLOR_CARS.length];
+      c.beginPath();
+      c.roundRect(x + 3, y + 7, w - 6, CELL - 14, 6);
+      c.fill();
+      c.fillStyle = "rgba(255,255,255,0.35)"; // parabrisas
+      const wx = lane.dir === 1 ? x + w - 16 : x + 8;
+      c.fillRect(wx, y + 11, 8, CELL - 22);
+      drawWheels(x, y, w);
+    } else if (e.type === "truck") {
+      const cabW = CELL - 4;
+      const bodyX = lane.dir === 1 ? x + 3 : x + cabW;
+      c.fillStyle = COLOR_TRUCK_BODY;
+      c.fillRect(bodyX, y + 6, w - cabW - 3, CELL - 12);
+      c.fillStyle = COLOR_TRUCK_CAB;
+      c.fillRect(lane.dir === 1 ? x + w - cabW : x + 3, y + 8, cabW - 3, CELL - 16);
+      drawWheels(x, y, w);
+    } else if (e.type === "log") {
+      c.fillStyle = COLOR_LOG;
+      c.beginPath();
+      c.roundRect(x + 1, y + 6, w - 2, CELL - 12, 8);
+      c.fill();
+      c.strokeStyle = COLOR_LOG_LINE;
+      c.lineWidth = 2;
+      for (let k = 1; k < e.width * 2; k++) {
+        const lx = x + (k * CELL) / 2;
+        c.beginPath();
+        c.moveTo(lx, y + 10);
+        c.lineTo(lx - 4, y + CELL - 10);
+        c.stroke();
+      }
+    } else {
+      for (let k = 0; k < e.width; k++) {
+        const cx = x + k * CELL + CELL / 2;
+        const cy = y + CELL / 2;
+        c.beginPath();
+        c.arc(cx, cy, 15, 0, Math.PI * 2);
+        if (e.submerged) {
+          c.strokeStyle = "rgba(47, 191, 91, 0.35)";
+          c.lineWidth = 2;
+          c.setLineDash([4, 4]);
+          c.stroke();
+          c.setLineDash([]);
+        } else {
+          c.fillStyle = COLOR_TURTLE;
+          c.fill();
+          c.strokeStyle = COLOR_TURTLE_SHELL; // escamas
+          c.lineWidth = 2;
+          c.beginPath();
+          c.arc(cx, cy, 8, 0, Math.PI * 2);
+          c.moveTo(cx - 15, cy);
+          c.lineTo(cx + 15, cy);
+          c.moveTo(cx, cy - 15);
+          c.lineTo(cx, cy + 15);
+          c.stroke();
+        }
+      }
+    }
+  }
+  function drawWheels(x: number, y: number, w: number) {
+    c.fillStyle = "#111";
+    for (const wx of [x + 10, x + w - 10]) {
+      c.beginPath();
+      c.arc(wx, y + 8, 4, 0, Math.PI * 2);
+      c.arc(wx, y + CELL - 8, 4, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  // Rana centrada en (cx, cy) en píxeles del mapa
+  function drawFrogShape(cx: number, cy: number, dir: Direction, jumping: boolean, scale = 1) {
+    c.save();
+    c.translate(cx, cy);
+    c.scale(scale, scale);
+    c.rotate(
+      dir === "up" ? 0 : dir === "right" ? Math.PI / 2 : dir === "down" ? Math.PI : -Math.PI / 2,
+    );
+    c.fillStyle = COLOR_FROG;
+    if (jumping) {
+      // Patas extendidas durante el salto
+      for (const [lx, ly] of [
+        [-13, -9],
+        [13, -9],
+        [-13, 11],
+        [13, 11],
+      ]) {
+        c.beginPath();
+        c.ellipse(lx, ly, 6, 3.5, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    c.beginPath();
+    c.ellipse(0, 0, 12, 14, 0, 0, Math.PI * 2); // cuerpo (24 × 28 mirando hacia arriba)
+    c.fill();
+    for (const ex of [-6, 6]) {
+      c.fillStyle = "#fff";
+      c.beginPath();
+      c.arc(ex, -9, 4, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = "#000";
+      c.beginPath();
+      c.arc(ex, -10, 2, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.restore();
+  }
+  function drawFrog() {
+    let col = frog.col;
+    let row = frog.row;
+    if (frog.animating) {
+      const t = Math.min(1, frog.animT / JUMP_MS);
+      col += (frog.targetCol - col) * t;
+      row += (frog.targetRow - row) * t;
+    }
+    drawFrogShape(col * CELL + CELL / 2, row * CELL + CELL / 2, facing, frog.animating);
+  }
+  function drawHud() {
+    c.fillStyle = COLOR_BG;
+    c.fillRect(0, 0, CANVAS_W, HUD_H);
+    c.fillStyle = COLOR_HUD;
+    c.font = HUD_FONT;
+    c.textBaseline = "middle";
+    c.textAlign = "left";
+    c.fillText(`Score: ${score}`, HUD_PAD, 16);
+    c.textAlign = "center";
+    c.fillText(`Nivel: ${level}`, CANVAS_W / 2, 16);
+    // Vidas: un círculo verde por vida, arriba a la derecha
+    c.fillStyle = COLOR_FROG;
+    for (let i = 0; i < lives; i++) {
+      c.beginPath();
+      c.arc(CANVAS_W - HUD_PAD - 8 - i * 22, 16, 8, 0, Math.PI * 2);
+      c.fill();
+    }
+    // Barra de tiempo: verde → amarillo → rojo
+    const ratio = Math.max(0, Math.min(1, timeLeft / roundSeconds(level)));
+    c.fillStyle = "rgba(255,255,255,0.12)";
+    c.fillRect(MAP_X, HUD_H - 10, MAP_W, 6);
+    c.fillStyle = ratio > 0.5 ? COLOR_FROG : ratio > 0.25 ? "#ffd23b" : COLOR_DANGER;
+    c.fillRect(MAP_X, HUD_H - 10, MAP_W * ratio, 6);
+  }
+  function drawCenteredText(text: string, font: string, color: string, y: number) {
+    c.font = font;
+    c.fillStyle = color;
+    c.fillText(text, CANVAS_W / 2, y);
+  }
+  function draw() {
+    c.globalAlpha = 1;
+    c.fillStyle = COLOR_BG;
+    c.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    c.save();
+    c.translate(MAP_X, MAP_Y);
+    c.beginPath();
+    c.rect(0, 0, MAP_W, MAP_H);
+    c.clip(); // las entidades entran y salen por los bordes del mapa
+    drawZones();
+    drawGoals();
+    for (const lane of lanes) for (const e of lane.entities) drawEntity(e, lane);
+    drawFrog();
+    c.restore();
+    drawHud();
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    if (state === "ready") {
+      c.fillStyle = COLOR_OVERLAY;
+      c.fillRect(0, CANVAS_H / 2 - 30, CANVAS_W, 60);
+      drawCenteredText(READY_TEXT, READY_FONT, COLOR_HUD, CANVAS_H / 2);
+    }
+    if (state === "gameover") {
+      c.fillStyle = COLOR_OVERLAY;
+      c.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      drawCenteredText(GAME_OVER_TEXT, OVERLAY_TITLE_FONT, COLOR_DANGER, CANVAS_H / 2 - 20);
+      drawCenteredText(`PUNTAJE: ${score}`, OVERLAY_SCORE_FONT, COLOR_HUD, CANVAS_H / 2 + 40);
+      drawCenteredText(RESTART_HINT, OVERLAY_HINT_FONT, COLOR_HUD_DIM, CANVAS_H / 2 + 72);
+    }
+  }
+  // ── Bucle principal ────────────────────────────────────────────────────────
+  function loop(ts: number) {
+    rafId = null;
+    if (destroyed || paused) return;
+    const dt = lastTime === null ? 0 : Math.min(ts - lastTime, MAX_DT);
+    lastTime = ts;
+    update(dt);
+    draw(); // también dibuja el último frame con el overlay al terminar
+    // update() puede haber disparado callbacks que pausan o destruyen el motor
+    if (!destroyed && !paused) rafId = requestAnimationFrame(loop);
+  }
+  function startLoop() {
+    if (rafId !== null || destroyed) return;
+    lastTime = null;
+    rafId = requestAnimationFrame(loop);
+  }
+  function stopLoop() {
+    if (rafId !== null) cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+  // ── Arranque ───────────────────────────────────────────────────────────────
+  document.addEventListener("keydown", onKeyDown);
+  initGame();
+  draw();
+  startLoop();
+  // ── API pública ────────────────────────────────────────────────────────────
+  return {
+    pause() {
+      if (paused || destroyed) return;
+      paused = true;
+      pendingDir = null;
+      stopLoop();
+    },
+    resume() {
+      if (!paused || destroyed) return;
+      paused = false;
+      startLoop(); // reinicia lastTime: sin salto de dt
+    },
+    restart() {
+      if (destroyed) return;
+      initGame();
+      if (paused) draw();
+    },
+    endGame() {
+      if (destroyed) return;
+      endGame();
+      if (paused) draw();
+    },
+    destroy() {
+      destroyed = true;
+      stopLoop();
+      document.removeEventListener("keydown", onKeyDown);
+    },
+  };
+};
