@@ -14,13 +14,9 @@ import {
 } from "./board";
 import {
   BLOCK,
-  BOARD_BG,
   BOARD_X,
   BOARD_Y,
-  COLORS,
   COLS,
-  GHOST_ALPHA,
-  GRID_COLOR,
   H,
   INITIAL_DROP_INTERVAL,
   INITIAL_LIVES,
@@ -31,6 +27,7 @@ import {
   ROWS,
   W,
 } from "./constants";
+import { TETRIS_SKINS, type TetrisSkin } from "./skins";
 type State = "playing" | "gameover";
 const GAME_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "Enter"];
 const IGNORED_TARGETS = ["INPUT", "TEXTAREA", "BUTTON", "SELECT"];
@@ -43,6 +40,7 @@ export const createEngine: CreateEngine = (
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No se pudo obtener el contexto 2D del canvas");
   const c: CanvasRenderingContext2D = ctx;
+  const skin: TetrisSkin = TETRIS_SKINS.clasico;
   // ── Estado (vive en el closure) ────────────────────────────────────────────
   let board: Board = createBoard();
   let current: Piece = randomPiece();
@@ -181,16 +179,16 @@ export const createEngine: CreateEngine = (
   function drawBlock(x: number, y: number, type: number, size: number, alpha = 1) {
     if (!type) return;
     c.globalAlpha = alpha;
-    c.fillStyle = COLORS[type] as string;
+    c.fillStyle = skin.pieces[type - 1];
     c.fillRect(x + 1, y + 1, size - 2, size - 2);
-    c.fillStyle = "rgba(255,255,255,0.12)";
+    c.fillStyle = skin.highlight;
     c.fillRect(x + 1, y + 1, size - 2, 4);
     c.globalAlpha = 1;
   }
   function drawBoard() {
-    c.fillStyle = BOARD_BG;
+    c.fillStyle = skin.boardBg;
     c.fillRect(BOARD_X, BOARD_Y, COLS * BLOCK, ROWS * BLOCK);
-    c.strokeStyle = GRID_COLOR;
+    c.strokeStyle = skin.grid;
     c.lineWidth = 0.5;
     for (let col = 1; col < COLS; col++) {
       c.beginPath();
@@ -216,7 +214,7 @@ export const createEngine: CreateEngine = (
             BOARD_Y + (gy + r) * BLOCK,
             current.shape[r][col],
             BLOCK,
-            GHOST_ALPHA,
+            skin.ghostAlpha,
           );
     for (let r = 0; r < current.shape.length; r++)
       for (let col = 0; col < current.shape[r].length; col++)
@@ -229,10 +227,10 @@ export const createEngine: CreateEngine = (
   }
   function drawStat(label: string, value: string, y: number) {
     c.textAlign = "left";
-    c.fillStyle = "rgba(255,255,255,0.55)";
+    c.fillStyle = skin.hudDim;
     c.font = "13px monospace";
     c.fillText(label, LEFT_PANEL_X, y);
-    c.fillStyle = "#fff";
+    c.fillStyle = skin.fg;
     c.font = "bold 28px monospace";
     c.fillText(value, LEFT_PANEL_X, y + 34);
   }
@@ -245,12 +243,12 @@ export const createEngine: CreateEngine = (
     const boxX = RIGHT_PANEL_X + 30;
     const boxY = 80;
     c.textAlign = "left";
-    c.fillStyle = "rgba(255,255,255,0.55)";
+    c.fillStyle = skin.hudDim;
     c.font = "13px monospace";
     c.fillText("NEXT", RIGHT_PANEL_X, 60);
-    c.fillStyle = BOARD_BG;
+    c.fillStyle = skin.boardBg;
     c.fillRect(boxX, boxY, 4 * NEXT_BLOCK, 4 * NEXT_BLOCK);
-    c.strokeStyle = GRID_COLOR;
+    c.strokeStyle = skin.accent;
     c.lineWidth = 1;
     c.strokeRect(boxX, boxY, 4 * NEXT_BLOCK, 4 * NEXT_BLOCK);
     const shape = next.shape;
@@ -264,30 +262,30 @@ export const createEngine: CreateEngine = (
           shape[r][col],
           NEXT_BLOCK,
         );
-    c.fillStyle = "rgba(255,255,255,0.55)";
+    c.fillStyle = skin.hudDim;
     c.font = "13px monospace";
     c.fillText("CONTROLES", RIGHT_PANEL_X, 260);
-    c.fillStyle = "rgba(255,255,255,0.8)";
+    c.fillStyle = skin.controls;
     CONTROLS.forEach((line, i) => c.fillText(line, RIGHT_PANEL_X, 290 + i * 24));
   }
   function drawOverlay() {
     const cx = BOARD_X + (COLS * BLOCK) / 2;
-    c.fillStyle = "rgba(0,0,0,0.72)";
+    c.fillStyle = skin.overlay;
     c.fillRect(BOARD_X, BOARD_Y, COLS * BLOCK, ROWS * BLOCK);
     c.textAlign = "center";
-    c.fillStyle = "#fff";
+    c.fillStyle = skin.title;
     c.font = "bold 36px monospace";
     c.fillText("GAME OVER", cx, H / 2 - 18);
     c.font = "18px monospace";
-    c.fillStyle = "rgba(255,255,255,0.8)";
+    c.fillStyle = skin.controls;
     c.fillText(`PUNTAJE: ${score}`, cx, H / 2 + 20);
     c.font = "14px monospace";
-    c.fillStyle = "rgba(255,255,255,0.65)";
+    c.fillStyle = skin.restartHint;
     c.fillText("ENTER PARA REINICIAR", cx, H / 2 + 52);
   }
   function draw() {
     c.globalAlpha = 1;
-    c.fillStyle = "#000";
+    c.fillStyle = skin.bg;
     c.fillRect(0, 0, W, H);
     drawBoard();
     drawLeftPanel();

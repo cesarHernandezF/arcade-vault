@@ -10,18 +10,7 @@ export const DROP_STEP = 90; // ms menos por nivel
 export const LINES_PER_LEVEL = 10;
 export const WALL_KICKS = [0, -1, 1, -2, 2];
 export const PIECE_TYPES = 8;
-// Índice por tipo de pieza: 1 I, 2 O, 3 T, 4 S, 5 Z, 6 J, 7 L, 8 N (tuerca)
-export const COLORS: (string | null)[] = [
-  null,
-  "#4dd0e1", // I - cyan
-  "#ffd54f", // O - yellow
-  "#ba68c8", // T - purple
-  "#81c784", // S - green
-  "#e57373", // Z - red
-  "#90caf9", // J - pale blue
-  "#ffb74d", // L - orange
-  "#9e9e9e", // N - tuerca (gris metálico)
-];
+// Tipos de pieza: 1 I, 2 O, 3 T, 4 S, 5 Z, 6 J, 7 L, 8 N (tuerca). Colores en skins.ts.
 export const PIECES: (number[][] | null)[] = [
   null,
   [
@@ -65,10 +54,6 @@ export const PIECES: (number[][] | null)[] = [
     [8, 8, 8],
   ], // N (tuerca)
 ];
-export const GHOST_ALPHA = 0.2;
-// Tema oscuro del original (style.css)
-export const GRID_COLOR = "#22222e";
-export const BOARD_BG = "#0f0f17";
 // ── Maquetación del canvas 800×600 (valores nuevos) ──────────────────────────
 export const W = 800;
 export const H = 600;
