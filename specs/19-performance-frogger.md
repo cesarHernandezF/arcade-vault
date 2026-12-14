@@ -1,6 +1,6 @@
 # SPEC PERF 01 — Performance de Frogger: medir primero, optimizar lo que la medición justifique
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** `specs/game-jam/frogger/01-frogger-core.md` (motor de Frogger), `specs/10-skins-sistema.md` (SPEC SKINS 00, `setSkin`, glow y scanlines), `specs/17-skins-frogger.md` (skins de Frogger), `specs/16-mobile-jugar-frogger.md` (mando táctil, no se toca)
 > **Date:** 2026-12-14
 > **Objective:** Medir con un protocolo reproducible los tirones de Frogger en sus tres skins y aplicar solo las optimizaciones de React (`GamePlayer`, `GameCanvas`) y de dibujo del canvas (`lib/games/frogger/engine.ts`) que la medición justifique, sin cambiar el aspecto ni el comportamiento de ningún juego.
