@@ -90,7 +90,6 @@ export const createEngine: CreateEngine = (
   let destroyed = false;
   let rafId: number | null = null;
   let lastTime: number | null = null;
-  let perfLastTs: number | null = null; // PERF-TEMP
   function newFrog(): Frog {
     return {
       col: START_COL,
@@ -532,20 +531,14 @@ export const createEngine: CreateEngine = (
     if (destroyed || paused) return;
     const dt = lastTime === null ? 0 : Math.min(ts - lastTime, MAX_DT);
     lastTime = ts;
-    const perf = (window as unknown as { __perf?: { frames: number[]; draws: number[] } }).__perf; // PERF-TEMP
-    if (perf && perfLastTs !== null) perf.frames.push(ts - perfLastTs); // PERF-TEMP
-    perfLastTs = ts; // PERF-TEMP
     update(dt);
-    const perfT0 = perf ? performance.now() : 0; // PERF-TEMP
     draw(); // también dibuja el último frame con el overlay al terminar
-    if (perf) perf.draws.push(performance.now() - perfT0); // PERF-TEMP
     // update() puede haber disparado callbacks que pausan o destruyen el motor
     if (!destroyed && !paused) rafId = requestAnimationFrame(loop);
   }
   function startLoop() {
     if (rafId !== null || destroyed) return;
     lastTime = null;
-    perfLastTs = null; // PERF-TEMP
     rafId = requestAnimationFrame(loop);
   }
   function stopLoop() {

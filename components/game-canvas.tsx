@@ -9,23 +9,7 @@ interface GameCanvasProps {
   onEngine?: (engine: GameEngine | null) => void;
   skin?: SkinId; // solo juegos con skins; el cambio se aplica en caliente con setSkin
 }
-function perfData<T>(): T | undefined {
-  // PERF-TEMP
-  if (typeof window === "undefined") return undefined; // PERF-TEMP
-  return (window as unknown as { __perf?: T }).__perf; // PERF-TEMP
-} // PERF-TEMP
-function perfEvent() {
-  // PERF-TEMP
-  const p = perfData<{ events: number }>(); // PERF-TEMP
-  if (p) p.events++; // PERF-TEMP
-} // PERF-TEMP
-function perfRender() {
-  // PERF-TEMP
-  const p = perfData<{ rendersCanvas: number }>(); // PERF-TEMP
-  if (p) p.rendersCanvas++; // PERF-TEMP
-} // PERF-TEMP
 export default function GameCanvas({ id, events, onEngine, skin }: GameCanvasProps) {
-  perfRender(); // PERF-TEMP
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Los callbacks viven en una ref: el motor siempre llama a los más recientes
   // sin recrearse en cada render.
@@ -51,9 +35,9 @@ export default function GameCanvas({ id, events, onEngine, skin }: GameCanvasPro
       engine = createEngine(
         canvas,
         {
-          onScore: (s) => (perfEvent(), eventsRef.current.onScore(s)), // PERF-TEMP
-          onLives: (l) => (perfEvent(), eventsRef.current.onLives(l)), // PERF-TEMP
-          onLevel: (l) => (perfEvent(), eventsRef.current.onLevel(l)), // PERF-TEMP
+          onScore: (s) => eventsRef.current.onScore(s),
+          onLives: (l) => eventsRef.current.onLives(l),
+          onLevel: (l) => eventsRef.current.onLevel(l),
           onGameOver: (s) => eventsRef.current.onGameOver(s),
           onRestart: () => eventsRef.current.onRestart(),
           onLines: (l) => eventsRef.current.onLines?.(l),
@@ -70,6 +54,7 @@ export default function GameCanvas({ id, events, onEngine, skin }: GameCanvasPro
       onEngineRef.current?.(null);
     };
   }, [id]);
+
   // Cambiar de skin no recrea el motor: se aplica en caliente.
   useEffect(() => {
     if (skin) engineRef.current?.setSkin?.(skin);
