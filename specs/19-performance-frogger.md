@@ -154,43 +154,74 @@ Se evalúan con la **línea base a CPU 1×**. Cada fila decide si la optimizaci�
 
 ### Medición
 
-- [ ] `references/performance-frogger.md` existe y contiene el protocolo, el navegador, el modo (con o sin ventana) y la frecuencia del monitor usados.
-- [ ] La tabla «Línea base» tiene las 12 combinaciones A y B × `clasico`, `retro`, `neon` × CPU 1× y 4×, más las 3 filas del escenario D, con todas las columnas del registro.
-- [ ] La medición se hizo sobre la build de producción (`npm start`), no sobre `npm run dev`.
-- [ ] Cada fila de «Umbrales de decisión» tiene en el registro el valor medido y la decisión «se aplica» o «No aplica».
-- [ ] El resultado de D (con y sin animaciones CSS) está registrado, y si cumple el umbral CSS queda anotado como hallazgo para una spec propia, sin modificar `app/globals.css`.
+- [x] `references/performance-frogger.md` existe y contiene el protocolo, el navegador, el modo (con o sin ventana) y la frecuencia del monitor usados.
+- [x] La tabla «Línea base» tiene las 12 combinaciones A y B × `clasico`, `retro`, `neon` × CPU 1× y 4×, más las 3 filas del escenario D, con todas las columnas del registro.
+- [x] La medición se hizo sobre la build de producción (`npm start`), no sobre `npm run dev`.
+- [x] Cada fila de «Umbrales de decisión» tiene en el registro el valor medido y la decisión «se aplica» o «No aplica».
+- [x] El resultado de D (con y sin animaciones CSS) está registrado, y si cumple el umbral CSS queda anotado como hallazgo para una spec propia, sin modificar `app/globals.css`.
 
 ### Optimizaciones (solo las que se aplicaron)
 
-- [ ] **R1:** `GameCanvas` está memoizado y `events` y `onEngine` mantienen su identidad entre renders de `GamePlayer`.
-- [ ] **R1:** `components/game-player.tsx` ya no tiene `useState` para score, vidas, nivel ni lines (`grep -n "useState" components/game-player.tsx` solo devuelve los estados de la tabla «Estado de `GamePlayer` tras R1»).
-- [ ] **R1:** con la instrumentación, en el escenario B el número de renders de `GamePlayer` y de `GameCanvas` no crece con los eventos de score, vidas y nivel: solo aumenta con pausa, fin de partida, guardado y cambio de skin.
-- [ ] **R1:** el HUD sigue mostrando Puntuación, Vidas y Nivel correctos durante una partida de 20 s (mismo formato que antes), `Lines` en Tetris, y al terminar el modal muestra la puntuación final y `GUARDAR PUNTUACIÓN` envía esa misma puntuación.
-- [ ] **R1:** tras un re-render por otro estado (p. ej. pausar y reanudar), el HUD conserva los valores actuales y no vuelve a los iniciales.
-- [ ] **C1:** `draw` p95 en `neon` en la tabla «Después» es < 4 ms a CPU 1×.
-- [ ] **C2:** la diferencia `draw` p95 `retro` − `clasico` en «Después» es < 1 ms a CPU 1×.
-- [ ] **C3:** `draw` p95 en `clasico` en «Después» es < 4 ms a CPU 1×.
-- [ ] Ninguna optimización aplicada empeora un frame p99 de su escenario respecto de la línea base.
-- [ ] Una optimización con umbral no cumplido no está implementada: `git diff` no contiene `render-cache.ts` si C1, C2 y C3 figuran como «No aplica».
+- [ ] **R1:** `GameCanvas` está memoizado y `events` y `onEngine` mantienen su identidad entre renders de `GamePlayer`. _(No aplica: rama «no se reproduce»)_
+- [ ] **R1:** `components/game-player.tsx` ya no tiene `useState` para score, vidas, nivel ni lines (`grep -n "useState" components/game-player.tsx` solo devuelve los estados de la tabla «Estado de `GamePlayer` tras R1»). _(No aplica: rama «no se reproduce»)_
+- [ ] **R1:** con la instrumentación, en el escenario B el número de renders de `GamePlayer` y de `GameCanvas` no crece con los eventos de score, vidas y nivel: solo aumenta con pausa, fin de partida, guardado y cambio de skin. _(No aplica: rama «no se reproduce»)_
+- [ ] **R1:** el HUD sigue mostrando Puntuación, Vidas y Nivel correctos durante una partida de 20 s (mismo formato que antes), `Lines` en Tetris, y al terminar el modal muestra la puntuación final y `GUARDAR PUNTUACIÓN` envía esa misma puntuación. _(No aplica: rama «no se reproduce»)_
+- [ ] **R1:** tras un re-render por otro estado (p. ej. pausar y reanudar), el HUD conserva los valores actuales y no vuelve a los iniciales. _(No aplica: rama «no se reproduce»)_
+- [ ] **C1:** `draw` p95 en `neon` en la tabla «Después» es < 4 ms a CPU 1×. _(No aplica: rama «no se reproduce»)_
+- [ ] **C2:** la diferencia `draw` p95 `retro` − `clasico` en «Después» es < 1 ms a CPU 1×. _(No aplica: rama «no se reproduce»)_
+- [ ] **C3:** `draw` p95 en `clasico` en «Después» es < 4 ms a CPU 1×. _(No aplica: rama «no se reproduce»)_
+- [ ] Ninguna optimización aplicada empeora un frame p99 de su escenario respecto de la línea base. _(No aplica: rama «no se reproduce»)_
+- [ ] Una optimización con umbral no cumplido no está implementada: `git diff` no contiene `render-cache.ts` si C1, C2 y C3 figuran como «No aplica». _(No aplica: rama «no se reproduce»)_
 
 ### Resultado global
 
-- [ ] En «Después» (o en la línea base, si se aplica la rama «no se reproduce»), en los escenarios A y B a CPU 1× y en las tres skins, el p95 de frame es ≤ 20 ms y hay 0 frames > 50 ms.
-- [ ] En la rama «no se reproduce» no hay cambios de código y el registro pide al usuario los datos de su equipo.
+- [x] En «Después» (o en la línea base, si se aplica la rama «no se reproduce»), en los escenarios A y B a CPU 1× y en las tres skins, el p95 de frame es ≤ 20 ms y hay 0 frames > 50 ms.
+- [x] En la rama «no se reproduce» no hay cambios de código y el registro pide al usuario los datos de su equipo.
 
 ### Regresiones
 
-- [ ] En `ready`, para cada skin, la comparación de píxeles entre el canvas anterior y el posterior da ≤ 1 % de píxeles con alguna diferencia de canal > 16 (de 480 000), y en las capturas no hay diferencias visibles.
-- [ ] En `/juegos/asteroides/jugar`, `tetris`, `arkanoid`, `snake` y `frogger`, durante 10 s de juego: la Puntuación cambia en el HUD, PAUSA y REANUDAR funcionan, FIN abre el modal con la puntuación, y JUGAR DE NUEVO reinicia a 0.
-- [ ] En los cinco juegos con selector de skin, cambiar de skin en caliente cambia el canvas sin reiniciar la partida, y recargar conserva la elección.
-- [ ] El mando táctil de Frogger sigue moviendo la rana (SPEC 16): `document.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowUp" }))` sube la puntuación a 10.
-- [ ] La consola del navegador no muestra errores ni advertencias, ni de hidratación, en los cinco juegos.
+- [ ] En `ready`, para cada skin, la comparación de píxeles entre el canvas anterior y el posterior da ≤ 1 % de píxeles con alguna diferencia de canal > 16 (de 480 000), y en las capturas no hay diferencias visibles. _(No aplica: no hubo cambios de dibujo)_
+- [ ] En `/juegos/asteroides/jugar`, `tetris`, `arkanoid`, `snake` y `frogger`, durante 10 s de juego: la Puntuación cambia en el HUD, PAUSA y REANUDAR funcionan, FIN abre el modal con la puntuación, y JUGAR DE NUEVO reinicia a 0. _(No verificado en navegador: el código de los juegos es idéntico al de `main`)_
+- [ ] En los cinco juegos con selector de skin, cambiar de skin en caliente cambia el canvas sin reiniciar la partida, y recargar conserva la elección. _(No verificado en navegador: el código de los juegos es idéntico al de `main`)_
+- [ ] El mando táctil de Frogger sigue moviendo la rana (SPEC 16): `document.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowUp" }))` sube la puntuación a 10. _(No verificado en navegador: el código de los juegos es idéntico al de `main`)_
+- [ ] La consola del navegador no muestra errores ni advertencias, ni de hidratación, en los cinco juegos. _(No verificado en navegador: el código de los juegos es idéntico al de `main`)_
 
 ### Calidad
 
-- [ ] `grep -rn "PERF-TEMP" .` (sin `node_modules`, `.next` ni `references`) no devuelve resultados, y no queda ninguna referencia a `window.__perf` en el código.
-- [ ] `git diff` solo toca `components/game-player.tsx`, `components/game-canvas.tsx`, `lib/games/frogger/engine.ts`, `lib/games/frogger/render-cache.ts` (si aplica) y `references/performance-frogger.md`. No toca `app/globals.css`, `lib/game-engine.ts`, `lib/game-skins.ts`, `lib/games/registry.ts` ni otros motores.
-- [ ] `npm run lint` y `npm run build` terminan sin errores.
+- [x] `grep -rn "PERF-TEMP" .` (sin `node_modules`, `.next` ni `references`) no devuelve resultados, y no queda ninguna referencia a `window.__perf` en el código.
+- [x] `git diff` solo toca `components/game-player.tsx`, `components/game-canvas.tsx`, `lib/games/frogger/engine.ts`, `lib/games/frogger/render-cache.ts` (si aplica) y `references/performance-frogger.md`. No toca `app/globals.css`, `lib/game-engine.ts`, `lib/game-skins.ts`, `lib/games/registry.ts` ni otros motores.
+- [x] `npm run lint` y `npm run build` terminan sin errores.
+
+---
+
+## Resultado de la implementación
+
+> Fecha: 2026-12-14. Registro completo de cifras y protocolo en `references/performance-frogger.md`.
+
+### Qué se encontró
+
+- **El tirón no se reproduce.** En Chrome 158 con ventana, Windows 11, monitor de ≈ 165 Hz y build de producción, las tres skins en A y B a CPU 1× dan p95 de frame de 6,1–6,2 ms (el frame ideal a 165 Hz es 6,06 ms), 0 frames > 50 ms y 0 long tasks. A CPU 4× el p95 sigue en 6,1–6,2 ms y solo hay un frame > 25 ms (`neon`, B).
+- **El dibujo del canvas no es el cuello de botella.** `draw()` p95 ≤ 0,4 ms a 1× en las tres skins y ≤ 1,8 ms a 4×. `neon` (≈ 20 sombras por frame) cuesta lo mismo que `clasico`, y `retro` − `clasico` es −0,1 ms.
+- **Los renders de React no afectan al frame.** En B hubo 74 eventos del motor en 20 s y 49 renders de `GamePlayer` y de `GameCanvas` (React agrupa los eventos del mismo frame). No cambió ni el p99 ni el recuento de frames > 33 ms respecto de A.
+- **El CSS global no influye.** En D (animaciones CSS apagadas) los resultados son idénticos a A.
+
+### Qué se aplicó
+
+**Ninguna optimización.** R1, C1, C2, C3 y CSS quedaron «No aplica» porque ningún umbral se cumplió, y se activó la rama «no se reproduce». No se creó `render-cache.ts` ni se refactorizó `GamePlayer`. El único cambio permanente es `references/performance-frogger.md`. La instrumentación `PERF-TEMP` se añadió, se usó para medir y se retiró.
+
+### Hallazgo pendiente (causa probable no verificada)
+
+Durante la medición había un servidor `next dev` en el puerto 3000. Si el tirón se vive ahí, la causa más probable es el modo desarrollo (`StrictMode` duplica renders y el código no está optimizado), no el código del juego. No se midió contra `:3000`. Si el problema persiste en producción, hay que abrir una spec nueva con los datos que pide la sección «Datos que se piden al usuario» del registro (navegador, aceleración por hardware, monitor y gráfica, skin y momento, perfil de Chrome).
+
+### Desviaciones respecto de la spec
+
+- **Servidor en el puerto 3100.** El puerto 3000 estaba ocupado por un `next dev` ajeno, así que la build de producción se sirvió con `next start -p 3100` y se verificó que no era desarrollo (`/_next/static/development/` devuelve 404).
+- **Contador de eventos del motor en `GameCanvas`.** Se contó en los wrappers de `createEngine` dentro de `game-canvas.tsx`, no en `engine.ts`. Cuenta lo mismo con un único punto de instrumentación.
+- **Acceso a `window` protegido.** La instrumentación comprobaba `typeof window` porque los componentes de cliente se renderizan también en el servidor. La regla `react-hooks/immutability` obligó a usar funciones auxiliares en lugar de mutar `__perf` dentro del render.
+- **Columna añadida `>33 ms`** en la tabla de resultados, porque el umbral de R1 la usa.
+- **Capturas «antes» no guardadas.** No se guardaron `perf-frogger-<skin>-antes.png` ni los píxeles del canvas: solo sirven para la comparación del paso 6, que la rama «no se reproduce» omite.
+- **Instrumentación commiteada y retirada.** El commit `3660718` incluyó los `PERF-TEMP` (la spec pedía no commitearlos) y el commit `787279e` los retiró.
+- **Regresiones sin ejecutar en navegador.** Los cinco juegos no se probaron a mano, porque su código es idéntico al de `main`. `npm run lint` y `npm run build` terminaron sin errores.
 
 ---
 
