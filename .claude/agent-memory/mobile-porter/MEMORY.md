@@ -1,1 +1,2 @@
-- [Criterios móvil comunes](movil-criterios-comunes.md) — reglas heredadas de SPEC 14 a reutilizar en toda auditoría
+- [Criterios móvil comunes](movil-criterios-comunes.md) — reglas heredadas de SPEC 14, medidas de referencia y patrones repetidos
+- [jugar-frogger](project_jugar-frogger.md) — spec mobile 01 (2026-12-14); motor escucha en `document`, emit pasa a document

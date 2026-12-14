@@ -16,3 +16,4 @@ Referencia: `specs/14-controles-tactiles-moviles.md`.
 | jugar-tetris     | `/juegos/tetris/jugar`     | Implementado | —         | `specs/14-controles-tactiles-moviles.md` | 2026-12-07 |
 | jugar-arkanoid   | `/juegos/arkanoid/jugar`   | Implementado | —         | `specs/14-controles-tactiles-moviles.md` | 2026-12-07 |
 | jugar-snake      | `/juegos/snake/jugar`      | Implementado | —         | `specs/14-controles-tactiles-moviles.md` | 2026-12-07 |
+| jugar-frogger    | `/juegos/frogger/jugar`    | En spec      | Sin entrada en `TOUCH_MAPS` (sin mando); motor escucha en `document` y no recibe teclas sintéticas en `window`; HUD de React 197 px visible | `specs/mobile/01-mobile-jugar-frogger.md` | 2026-12-14 |
