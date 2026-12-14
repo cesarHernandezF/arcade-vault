@@ -19,7 +19,14 @@ import { DEFAULT_GAME_META, GAME_META } from "@/lib/games/registry";
 import { useSession } from "@/lib/session";
 import { TOUCH_MAPS } from "@/lib/touch-controls";
 const PLAYER_NAME_KEY = "av_player_name";
+function perfRender() {
+  // PERF-TEMP
+  if (typeof window === "undefined") return; // PERF-TEMP
+  const p = (window as unknown as { __perf?: { rendersPlayer: number } }).__perf; // PERF-TEMP
+  if (p) p.rendersPlayer++; // PERF-TEMP
+} // PERF-TEMP
 export default function GamePlayer({ game }: { game: Game }) {
+  perfRender(); // PERF-TEMP
   const router = useRouter();
   const { user } = useSession();
   const meta = { ...DEFAULT_GAME_META, ...GAME_META[game.id] };
@@ -62,7 +69,6 @@ export default function GamePlayer({ game }: { game: Game }) {
       // localStorage bloqueado: se usa la skin clásica.
     }
   }, [game.id, meta.skins]);
-
   const chooseSkin = (next: SkinId) => {
     setSkin(next);
     try {
@@ -71,7 +77,6 @@ export default function GamePlayer({ game }: { game: Game }) {
       // localStorage bloqueado: la skin vale solo durante la sesión.
     }
   };
-
   // React controla la pausa: el motor solo expone pause() y resume().
   useEffect(() => {
     if (paused) engineRef.current?.pause();
