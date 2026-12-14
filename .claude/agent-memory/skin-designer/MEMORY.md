@@ -2,4 +2,5 @@
 - [Skins Asteroides](project_skins_asteroides.md) — ámbar, paletas y ratios, implementado (specs/11)
 - [Skins Snake](project_skins_snake.md) — fósforo verde, tinte de frutas, implementado (specs/12)
 - [Skins Arkanoid](project_skins_arkanoid.md) — formas vs sprites, blanco-azulado, implementado (specs/13)
-- [Skins Frogger](project_skins_frogger.md) — aguamarina, plataformas apagadas, ratios (2026-12-14), decisión pendiente
+- [Skins Tetris](project_skins_tetris.md) — fósforo dual violeta/rosa, fantasma exento, selector tras Lines (2026-12-14), decisión pendiente
+- [Skins Frogger](project_skins_frogger.md) — aguamarina, plataformas apagadas, ratios, implementado (specs/17)

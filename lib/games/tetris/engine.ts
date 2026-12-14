@@ -1,4 +1,5 @@
-import type { CreateEngine, GameEngine, GameEvents } from "@/lib/game-engine";
+import type { CreateEngine, EngineOptions, GameEngine, GameEvents } from "@/lib/game-engine";
+import { DEFAULT_SKIN, drawScanlines, isSkinId, type SkinId } from "@/lib/game-skins";
 import {
   clearLines,
   collide,
@@ -14,13 +15,9 @@ import {
 } from "./board";
 import {
   BLOCK,
-  BOARD_BG,
   BOARD_X,
   BOARD_Y,
-  COLORS,
   COLS,
-  GHOST_ALPHA,
-  GRID_COLOR,
   H,
   INITIAL_DROP_INTERVAL,
   INITIAL_LIVES,
@@ -31,7 +28,13 @@ import {
   ROWS,
   W,
 } from "./constants";
+import { TETRIS_SKINS, type TetrisSkin } from "./skins";
 type State = "playing" | "gameover";
+interface Cell {
+  x: number;
+  y: number;
+  type: number;
+}
 const GAME_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "Enter"];
 const IGNORED_TARGETS = ["INPUT", "TEXTAREA", "BUTTON", "SELECT"];
 const MAX_DT = 50; // ms
@@ -39,10 +42,12 @@ const CONTROLS = ["← →   MOVER", "↑ / X  ROTAR", "↓     BAJAR", "ESPACIO
 export const createEngine: CreateEngine = (
   canvas: HTMLCanvasElement,
   events: GameEvents,
+  options?: EngineOptions,
 ): GameEngine => {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No se pudo obtener el contexto 2D del canvas");
   const c: CanvasRenderingContext2D = ctx;
+  let skin: TetrisSkin = TETRIS_SKINS[isSkinId(options?.skin) ? options.skin : DEFAULT_SKIN];
   // ── Estado (vive en el closure) ────────────────────────────────────────────
   let board: Board = createBoard();
   let current: Piece = randomPiece();
@@ -178,19 +183,48 @@ export const createEngine: CreateEngine = (
     }
   };
   // ── Dibujo ─────────────────────────────────────────────────────────────────
-  function drawBlock(x: number, y: number, type: number, size: number, alpha = 1) {
-    if (!type) return;
+  // Agrupa por tipo: un path y un fill por color, y los brillos en un path aparte.
+  function drawBlocks(cells: Cell[], size: number, alpha = 1, glow = true) {
+    if (!cells.length) return;
+    const byType = new Map<number, Cell[]>();
+    for (const cell of cells) {
+      const group = byType.get(cell.type);
+      if (group) group.push(cell);
+      else byType.set(cell.type, [cell]);
+    }
     c.globalAlpha = alpha;
-    c.fillStyle = COLORS[type] as string;
-    c.fillRect(x + 1, y + 1, size - 2, size - 2);
-    c.fillStyle = "rgba(255,255,255,0.12)";
-    c.fillRect(x + 1, y + 1, size - 2, 4);
+    for (const [type, group] of byType) {
+      c.beginPath();
+      for (const { x, y } of group) c.rect(x + 1, y + 1, size - 2, size - 2);
+      c.fillStyle = skin.pieces[type - 1];
+      if (glow && skin.effects.glow > 0) {
+        c.save();
+        c.shadowBlur = skin.effects.glow;
+        c.shadowColor = skin.pieces[type - 1];
+        c.fill();
+        c.restore();
+      } else {
+        c.fill();
+      }
+    }
+    c.beginPath();
+    for (const { x, y } of cells) c.rect(x + 1, y + 1, size - 2, 4);
+    c.fillStyle = skin.highlight;
+    c.fill();
     c.globalAlpha = 1;
   }
+  // Celdas ocupadas de una forma, con su origen en píxeles.
+  function shapeCells(shape: number[][], x: number, y: number, size: number): Cell[] {
+    const cells: Cell[] = [];
+    for (let r = 0; r < shape.length; r++)
+      for (let col = 0; col < shape[r].length; col++)
+        if (shape[r][col]) cells.push({ x: x + col * size, y: y + r * size, type: shape[r][col] });
+    return cells;
+  }
   function drawBoard() {
-    c.fillStyle = BOARD_BG;
+    c.fillStyle = skin.boardBg;
     c.fillRect(BOARD_X, BOARD_Y, COLS * BLOCK, ROWS * BLOCK);
-    c.strokeStyle = GRID_COLOR;
+    c.strokeStyle = skin.grid;
     c.lineWidth = 0.5;
     for (let col = 1; col < COLS; col++) {
       c.beginPath();
@@ -204,35 +238,30 @@ export const createEngine: CreateEngine = (
       c.lineTo(BOARD_X + COLS * BLOCK, BOARD_Y + row * BLOCK);
       c.stroke();
     }
+    const fixed: Cell[] = [];
     for (let r = 0; r < ROWS; r++)
       for (let col = 0; col < COLS; col++)
-        drawBlock(BOARD_X + col * BLOCK, BOARD_Y + r * BLOCK, board[r][col], BLOCK);
+        if (board[r][col])
+          fixed.push({ x: BOARD_X + col * BLOCK, y: BOARD_Y + r * BLOCK, type: board[r][col] });
+    drawBlocks(fixed, BLOCK);
     const gy = ghostY(board, current);
-    for (let r = 0; r < current.shape.length; r++)
-      for (let col = 0; col < current.shape[r].length; col++)
-        if (current.shape[r][col])
-          drawBlock(
-            BOARD_X + (current.x + col) * BLOCK,
-            BOARD_Y + (gy + r) * BLOCK,
-            current.shape[r][col],
-            BLOCK,
-            GHOST_ALPHA,
-          );
-    for (let r = 0; r < current.shape.length; r++)
-      for (let col = 0; col < current.shape[r].length; col++)
-        drawBlock(
-          BOARD_X + (current.x + col) * BLOCK,
-          BOARD_Y + (current.y + r) * BLOCK,
-          current.shape[r][col],
-          BLOCK,
-        );
+    drawBlocks(
+      shapeCells(current.shape, BOARD_X + current.x * BLOCK, BOARD_Y + gy * BLOCK, BLOCK),
+      BLOCK,
+      skin.ghostAlpha,
+      false,
+    );
+    drawBlocks(
+      shapeCells(current.shape, BOARD_X + current.x * BLOCK, BOARD_Y + current.y * BLOCK, BLOCK),
+      BLOCK,
+    );
   }
   function drawStat(label: string, value: string, y: number) {
     c.textAlign = "left";
-    c.fillStyle = "rgba(255,255,255,0.55)";
+    c.fillStyle = skin.hudDim;
     c.font = "13px monospace";
     c.fillText(label, LEFT_PANEL_X, y);
-    c.fillStyle = "#fff";
+    c.fillStyle = skin.fg;
     c.font = "bold 28px monospace";
     c.fillText(value, LEFT_PANEL_X, y + 34);
   }
@@ -245,54 +274,67 @@ export const createEngine: CreateEngine = (
     const boxX = RIGHT_PANEL_X + 30;
     const boxY = 80;
     c.textAlign = "left";
-    c.fillStyle = "rgba(255,255,255,0.55)";
+    c.fillStyle = skin.hudDim;
     c.font = "13px monospace";
     c.fillText("NEXT", RIGHT_PANEL_X, 60);
-    c.fillStyle = BOARD_BG;
+    c.fillStyle = skin.boardBg;
     c.fillRect(boxX, boxY, 4 * NEXT_BLOCK, 4 * NEXT_BLOCK);
-    c.strokeStyle = GRID_COLOR;
+    c.strokeStyle = skin.accent;
     c.lineWidth = 1;
-    c.strokeRect(boxX, boxY, 4 * NEXT_BLOCK, 4 * NEXT_BLOCK);
+    if (skin.effects.glow > 0) {
+      c.save();
+      c.shadowBlur = skin.effects.glow;
+      c.shadowColor = skin.accent;
+      c.strokeRect(boxX, boxY, 4 * NEXT_BLOCK, 4 * NEXT_BLOCK);
+      c.restore();
+    } else {
+      c.strokeRect(boxX, boxY, 4 * NEXT_BLOCK, 4 * NEXT_BLOCK);
+    }
     const shape = next.shape;
     const offX = Math.floor((4 - shape[0].length) / 2);
     const offY = Math.floor((4 - shape.length) / 2);
-    for (let r = 0; r < shape.length; r++)
-      for (let col = 0; col < shape[r].length; col++)
-        drawBlock(
-          boxX + (offX + col) * NEXT_BLOCK,
-          boxY + (offY + r) * NEXT_BLOCK,
-          shape[r][col],
-          NEXT_BLOCK,
-        );
-    c.fillStyle = "rgba(255,255,255,0.55)";
+    drawBlocks(
+      shapeCells(shape, boxX + offX * NEXT_BLOCK, boxY + offY * NEXT_BLOCK, NEXT_BLOCK),
+      NEXT_BLOCK,
+    );
+    c.fillStyle = skin.hudDim;
     c.font = "13px monospace";
     c.fillText("CONTROLES", RIGHT_PANEL_X, 260);
-    c.fillStyle = "rgba(255,255,255,0.8)";
+    c.fillStyle = skin.controls;
     CONTROLS.forEach((line, i) => c.fillText(line, RIGHT_PANEL_X, 290 + i * 24));
   }
   function drawOverlay() {
     const cx = BOARD_X + (COLS * BLOCK) / 2;
-    c.fillStyle = "rgba(0,0,0,0.72)";
+    c.fillStyle = skin.overlay;
     c.fillRect(BOARD_X, BOARD_Y, COLS * BLOCK, ROWS * BLOCK);
     c.textAlign = "center";
-    c.fillStyle = "#fff";
+    c.fillStyle = skin.title;
     c.font = "bold 36px monospace";
-    c.fillText("GAME OVER", cx, H / 2 - 18);
+    if (skin.effects.glow > 0) {
+      c.save();
+      c.shadowBlur = skin.effects.glow;
+      c.shadowColor = skin.danger;
+      c.fillText("GAME OVER", cx, H / 2 - 18);
+      c.restore();
+    } else {
+      c.fillText("GAME OVER", cx, H / 2 - 18);
+    }
     c.font = "18px monospace";
-    c.fillStyle = "rgba(255,255,255,0.8)";
+    c.fillStyle = skin.controls;
     c.fillText(`PUNTAJE: ${score}`, cx, H / 2 + 20);
     c.font = "14px monospace";
-    c.fillStyle = "rgba(255,255,255,0.65)";
+    c.fillStyle = skin.restartHint;
     c.fillText("ENTER PARA REINICIAR", cx, H / 2 + 52);
   }
   function draw() {
     c.globalAlpha = 1;
-    c.fillStyle = "#000";
+    c.fillStyle = skin.bg;
     c.fillRect(0, 0, W, H);
     drawBoard();
     drawLeftPanel();
     drawRightPanel();
     if (state === "gameover") drawOverlay();
+    if (skin.effects.scanlines) drawScanlines(c, W, H);
   }
   // ── Bucle principal ────────────────────────────────────────────────────────
   function loop(ts: number) {
@@ -341,6 +383,11 @@ export const createEngine: CreateEngine = (
       state = "gameover";
       events.onGameOver(score);
       if (paused) draw();
+    },
+    setSkin(id: SkinId) {
+      if (destroyed || !isSkinId(id)) return;
+      skin = TETRIS_SKINS[id];
+      if (paused) draw(); // en marcha, el siguiente frame ya usa la skin nueva
     },
     destroy() {
       destroyed = true;
