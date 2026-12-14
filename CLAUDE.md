@@ -88,6 +88,7 @@ Other specs: `01` UI screens MVP, `02` home, `03` about + Resend contact, `04` S
 - `references/game-suggestions-todo.md`: To Do de juegos sugeridos por el subagente `game-planner` (lo mantiene el agente).
 - `references/game-with-themes.md`: estado de skins (`clasico`, `neon`, `retro`) por juego y del sistema base (lo mantiene el subagente `skin-designer`).
 - `references/mobile-status.md`: estado de la adaptación móvil por área del sitio (lo mantiene el subagente `mobile-porter`).
+- `references/performance-status.md`: estado de rendimiento por juego, con su informe `references/performance-<id>.md` (lo mantiene el subagente `game-performance-booter`).
 - `demos/`: standalone demo components.
 
 ## Skills and tooling
@@ -124,6 +125,12 @@ Project subagents live in `.claude/agents/`:
   - Necesita `npm run dev` en marcha; mide con Playwright (360×640, 375×667, 412×915, 667×375): scroll horizontal, objetivos táctiles < 48 px, texto pequeño, inputs < 16 px, consola. Capturas en `.playwright-screenshots/movil-<area>-<ancho>.png`.
   - Escribe la spec en `specs/mobile/NN-mobile-<area>.md` (estado `Borrador`) y lleva el registro en `references/mobile-status.md` (solo cambia la fila pedida; si no hay problemas marca `OK` sin spec). Memoria propia (`memory: project`); Supabase en solo lectura; no toca código.
   - Flujo: `mobile-porter <área>` → revisar y pasar a `Aprobado` → mover a `specs/` → `/spec-impl` → marcar `Implementado` en `mobile-status.md`.
+
+- `game-performance-booter` (`.claude/agents/game-performance-booter.md`): audita y **corrige** el rendimiento (FPS, tirones) de **un solo juego por ejecución** (el id que le indiques, p. ej. "usa game-performance-booter para snake"), con el método de `specs/19-performance-frogger.md`: medir → decidir con umbrales → optimizar solo lo justificado → volver a medir.
+  - Revisa una checklist de antipatrones (sombra por entidad, scanlines, capa estática redibujada, fugas en `destroy()`, eventos por frame) y mide con Playwright sobre una build de producción (`next start -p 3100`, nunca el puerto 3000): escenarios `ready`, `playing` y CSS apagado, tres skins, CPU 1× y 4×.
+  - Solo modifica `lib/games/<id>/` (y `render-cache.ts` si aplica); `GamePlayer`, `GameCanvas`, el CSS global y `lib/game-skins.ts` los registra como hallazgo compartido para una spec propia. No cambia aspecto ni jugabilidad, no commitea y retira su instrumentación `PERF-TEMP`.
+  - Escribe el informe en `references/performance-<id>.md` y lleva el registro en `references/performance-status.md` (solo cambia la fila pedida). Memoria propia (`memory: project`); Supabase no se usa.
+  - Flujo: `game-performance-booter <id>` → revisar `git diff` y probar el juego → commitear → si hay hallazgo compartido, `/spec`.
 
 Hook (`.claude/settings.json`): after every `Write|Edit|MultiEdit`, `.claude/hooks/format-and-lint.mjs` runs Prettier and ESLint on the touched file (skips `node_modules`, `.next`, `references`, `.claude`).
 

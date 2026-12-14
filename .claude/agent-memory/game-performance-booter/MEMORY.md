@@ -1,0 +1,7 @@
+- [Auditorías por juego](project_auditorias.md) — asteroides: cifras clave, B3 drag por frame corregido, hallazgos compartidos
+- [Medición en paralelo](feedback_medicion_paralela.md) — puertos/dist dir propios, contención, Playwright sin globals, lint y tsconfig
+- [Resultados de auditorías](audit-results.md) — cifras clave, antipatrones y decisiones por juego (otra instancia)
+- [Auditoría tetris](audit-tetris.md) — 2026-12-14: OK, no se reproduce, sin cambios de código
+- [Auditoría snake](snake-audit.md) — 2026-12-14: resultado y lecciones de protocolo
+- [Montaje de la medición](measurement-setup.md) — Chrome propio, flags anti-estrangulamiento, límites del MCP
+- [Protocolo de medición](protocolo-medicion.md) — rutas permitidas, estado entre llamadas, contención en paralelo

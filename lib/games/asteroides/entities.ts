@@ -1,7 +1,6 @@
 import { rgba } from "@/lib/game-skins";
 import { H, POWERUP_TTL, RADII, SPEEDS, TRIPLE_SPREAD, W } from "./constants";
 import type { AsteroidesSkin } from "./skins";
-
 export type Keys = Record<string, boolean | undefined>;
 // ── Utils ────────────────────────────────────────────────────────────────────
 export const wrap = (v: number, max: number) => ((v % max) + max) % max;
@@ -186,7 +185,7 @@ export class Ship {
     if (this.tripleShot > 0) this.tripleShot -= dt;
     const ROT = 3.5; // rad/s
     const THRUST = 260; // px/s²
-    const DRAG = 0.987;
+    const DRAG = 0.987; // por frame a 60 Hz
     if (keys["ArrowLeft"]) this.angle -= ROT * dt;
     if (keys["ArrowRight"]) this.angle += ROT * dt;
     this.thrusting = !!keys["ArrowUp"];
@@ -194,8 +193,11 @@ export class Ship {
       this.vx += Math.cos(this.angle) * THRUST * dt;
       this.vy += Math.sin(this.angle) * THRUST * dt;
     }
-    this.vx *= DRAG;
-    this.vy *= DRAG;
+    // DRAG está calibrado por frame a 60 Hz: se escala con dt para que la inercia sea
+    // la misma en cualquier monitor (a 60 Hz, DRAG ** (dt * 60) === DRAG).
+    const drag = DRAG ** (dt * 60);
+    this.vx *= drag;
+    this.vy *= drag;
     this.x = wrap(this.x + this.vx * dt, W);
     this.y = wrap(this.y + this.vy * dt, H);
   }
