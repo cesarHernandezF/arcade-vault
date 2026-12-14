@@ -51,7 +51,31 @@ Todos los tiempos en ms. Los escenarios B hicieron 74 eventos del motor en 20 s;
 
 ## Decisiones aplicadas
 
-_Pendiente (paso 3)._
+Se evalúan con la línea base a CPU 1×.
+
+| Id  | Umbral                                                                    | Valor medido                                                                                                                  | Decisión   |
+| --- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| R1  | p99 de B − p99 de A ≥ 4 ms, o B tiene más frames > 33 ms que A            | clasico 6,2 − 6,2 = 0; retro 6,2 − 6,2 = 0; neon 6,2 − 6,2 = 0 ms. Frames > 33 ms: 0 en A y 0 en B en las tres skins           | No aplica  |
+| C1  | `draw` p95 en `neon` ≥ 4 ms                                               | 0,3 ms en A, 0,4 ms en B                                                                                                      | No aplica  |
+| C2  | `draw` p95 `retro` − `clasico` ≥ 1 ms                                     | A: 0,3 − 0,4 = −0,1 ms; B: 0,3 − 0,3 = 0 ms                                                                                   | No aplica  |
+| C3  | `draw` p95 en `clasico` ≥ 4 ms                                            | 0,4 ms en A, 0,3 ms en B                                                                                                      | No aplica  |
+| CSS | En D, p95 de frame o frames > 25 ms bajan ≥ 30 % respecto de A            | p95 de frame 6,1 → 6,1 ms y frames > 25 ms 0 → 0 en las tres skins (sin cambio)                                               | No aplica  |
+
+### Rama «no se reproduce»: se cumple
+
+En A y B, a 1×, las tres skins tienen p95 de frame ≤ 20 ms (máximo 6,2 ms) y 0 frames > 50 ms. **El problema no se reproduce en el entorno de medición**, así que esta spec no cambia código de producción. Se salta de los pasos 4–6 al paso 7 (retirar la instrumentación y verificar).
+
+Datos del entorno donde no se reproduce: Chrome 158 con ventana, Windows 11, monitor ≈ 165 Hz, build de producción, `draw` p95 ≤ 0,4 ms (≤ 1,8 ms a CPU 4×).
+
+### Datos que se piden al usuario
+
+Para localizar el tirón hace falta información del equipo donde ocurre:
+
+1. ¿Se juega en `npm run dev` (puerto 3000) o en una build de producción? El modo desarrollo duplica renders por `StrictMode` y es más lento. En el momento de la medición había un `next dev` en el puerto 3000.
+2. Navegador y versión, y si tiene aceleración por hardware activada (`chrome://gpu`).
+3. Frecuencia y número de monitores; tarjeta gráfica o gráfica integrada.
+4. Con qué skin ocurre (`clasico`, `retro`, `neon`) y en qué momento (al empezar, al saltar, al morir, al cambiar de pestaña).
+5. Un perfil de rendimiento de Chrome (DevTools → Performance, 5 s de juego) o el resultado de `window.__perf` con la instrumentación puesta.
 
 ## Después
 
