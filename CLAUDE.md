@@ -96,6 +96,7 @@ Project skills live in `.claude/skills/` (copies of `spec` and `spec-impl` also 
 
 - `/spec <description>`: designs a spec section by section, asking clarifying questions first. Writes to `specs/`.
 - `/spec-impl <spec>`: implements an **approved** spec.
+- `/spec-impl-game <spec>`: igual que `/spec-impl` (lee y sigue su `SKILL.md`, también busca en subcarpetas de `specs/`) y, cuando los criterios de aceptación pasan, lanza **en secuencia** `skin-designer <id>` y luego `mobile-porter jugar-<id>` (arranca `npm run dev` en segundo plano si `localhost:3000` no responde). Sus specs quedan en `Borrador`.
 - `/add-game <references/started-games folder or description>`: writes the spec for porting or creating a game (engine, registry, `games` row, cover, leaderboard). Writes no code; run `/spec-impl` afterwards. Ships `integration-checklist.md`, `porting-guide.md` and `spec-template.md`.
 - `/frontend-design`: see below.
 
