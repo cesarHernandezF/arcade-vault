@@ -1,5 +1,5 @@
 import type { CreateEngine, EngineOptions, GameEngine, GameEvents } from "@/lib/game-engine";
-import { DEFAULT_SKIN, isSkinId, type SkinId } from "@/lib/game-skins";
+import { DEFAULT_SKIN, drawScanlines, isSkinId, type SkinId } from "@/lib/game-skins";
 import {
   clearLines,
   collide,
@@ -184,7 +184,7 @@ export const createEngine: CreateEngine = (
   };
   // ── Dibujo ─────────────────────────────────────────────────────────────────
   // Agrupa por tipo: un path y un fill por color, y los brillos en un path aparte.
-  function drawBlocks(cells: Cell[], size: number, alpha = 1) {
+  function drawBlocks(cells: Cell[], size: number, alpha = 1, glow = true) {
     if (!cells.length) return;
     const byType = new Map<number, Cell[]>();
     for (const cell of cells) {
@@ -197,7 +197,15 @@ export const createEngine: CreateEngine = (
       c.beginPath();
       for (const { x, y } of group) c.rect(x + 1, y + 1, size - 2, size - 2);
       c.fillStyle = skin.pieces[type - 1];
-      c.fill();
+      if (glow && skin.effects.glow > 0) {
+        c.save();
+        c.shadowBlur = skin.effects.glow;
+        c.shadowColor = skin.pieces[type - 1];
+        c.fill();
+        c.restore();
+      } else {
+        c.fill();
+      }
     }
     c.beginPath();
     for (const { x, y } of cells) c.rect(x + 1, y + 1, size - 2, 4);
@@ -241,6 +249,7 @@ export const createEngine: CreateEngine = (
       shapeCells(current.shape, BOARD_X + current.x * BLOCK, BOARD_Y + gy * BLOCK, BLOCK),
       BLOCK,
       skin.ghostAlpha,
+      false,
     );
     drawBlocks(
       shapeCells(current.shape, BOARD_X + current.x * BLOCK, BOARD_Y + current.y * BLOCK, BLOCK),
@@ -272,7 +281,15 @@ export const createEngine: CreateEngine = (
     c.fillRect(boxX, boxY, 4 * NEXT_BLOCK, 4 * NEXT_BLOCK);
     c.strokeStyle = skin.accent;
     c.lineWidth = 1;
-    c.strokeRect(boxX, boxY, 4 * NEXT_BLOCK, 4 * NEXT_BLOCK);
+    if (skin.effects.glow > 0) {
+      c.save();
+      c.shadowBlur = skin.effects.glow;
+      c.shadowColor = skin.accent;
+      c.strokeRect(boxX, boxY, 4 * NEXT_BLOCK, 4 * NEXT_BLOCK);
+      c.restore();
+    } else {
+      c.strokeRect(boxX, boxY, 4 * NEXT_BLOCK, 4 * NEXT_BLOCK);
+    }
     const shape = next.shape;
     const offX = Math.floor((4 - shape[0].length) / 2);
     const offY = Math.floor((4 - shape.length) / 2);
@@ -293,7 +310,15 @@ export const createEngine: CreateEngine = (
     c.textAlign = "center";
     c.fillStyle = skin.title;
     c.font = "bold 36px monospace";
-    c.fillText("GAME OVER", cx, H / 2 - 18);
+    if (skin.effects.glow > 0) {
+      c.save();
+      c.shadowBlur = skin.effects.glow;
+      c.shadowColor = skin.danger;
+      c.fillText("GAME OVER", cx, H / 2 - 18);
+      c.restore();
+    } else {
+      c.fillText("GAME OVER", cx, H / 2 - 18);
+    }
     c.font = "18px monospace";
     c.fillStyle = skin.controls;
     c.fillText(`PUNTAJE: ${score}`, cx, H / 2 + 20);
@@ -309,6 +334,7 @@ export const createEngine: CreateEngine = (
     drawLeftPanel();
     drawRightPanel();
     if (state === "gameover") drawOverlay();
+    if (skin.effects.scanlines) drawScanlines(c, W, H);
   }
   // ── Bucle principal ────────────────────────────────────────────────────────
   function loop(ts: number) {
