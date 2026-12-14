@@ -13,6 +13,7 @@ export const GAME_META: Record<string, Partial<GameMeta>> = {
   tetris: { initialLives: 1, lines: true },
   arkanoid: { skins: true },
   snake: { initialLives: 1, skins: true },
+  frogger: { skins: true },
 };
 export const GAME_ENGINES: Record<string, () => Promise<{ createEngine: CreateEngine }>> = {
   asteroides: () => import("@/lib/games/asteroides/engine"),

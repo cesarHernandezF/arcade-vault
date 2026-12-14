@@ -18,9 +18,10 @@ const ARROW_PATHS: Partial<Record<PadControl, string>> = {
   down: "M4 8 L20 8 L12 20 Z",
   left: "M16 4 L16 20 L4 12 Z",
 };
-// Los motores escuchan `keydown`/`keyup` en `window` y leen `e.code`; ninguno comprueba `isTrusted`.
+// Los motores escuchan `keydown`/`keyup` en `window` o en `document` y leen `e.code`; ninguno
+// comprueba `isTrusted`. Se despacha sobre `document`: el evento burbujea hasta `window`.
 function emit(type: "keydown" | "keyup", code: string) {
-  window.dispatchEvent(
+  document.dispatchEvent(
     new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true }),
   );
 }

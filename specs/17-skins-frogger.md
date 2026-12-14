@@ -1,6 +1,6 @@
 # SPEC SKINS 04 — Skins de Frogger (clásico, neón y retro)
 
-> **Status:** Borrador
+> **Status:** Implementado
 > **Depends on:** `specs/10-skins-sistema.md` (SPEC SKINS 00), `specs/game-jam/frogger/01-frogger-core.md` (motor de Frogger)
 > **Date:** 2026-12-14
 > **Objective:** Dar a Frogger las skins `clasico` (el aspecto actual sin cambios), `neon` (autopista y río nocturnos de tubos de neón con glow sobre los tokens de la plataforma) y `retro` (monitor de fósforo aguamarina de 5 colores con scanlines), todas con contraste WCAG verificado sobre fondo oscuro.

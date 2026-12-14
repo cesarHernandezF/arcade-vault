@@ -1,6 +1,6 @@
 # SPEC MOBILE 01 — Mando táctil en Frogger
 
-> **Status:** Borrador
+> **Status:** Implementado
 > **Depends on:** `specs/14-controles-tactiles-moviles.md` (SPEC 14, mando y layout móvil), `specs/15-apariencia-gamepad-neon.md` (SPEC 15, aspecto del mando), `specs/game-jam/frogger/01-frogger-core.md` (motor de Frogger)
 > **Date:** 2026-12-14
 > **Objective:** Hacer jugable Frogger en un móvil táctil con el mismo mando y layout de la SPEC 14, añadiendo su entrada en `TOUCH_MAPS` y emitiendo las teclas sintéticas sobre `document` para que lleguen también a un motor que escucha en `document`.
@@ -52,7 +52,7 @@ No hay diseño nuevo: el mando MK-II de la SPEC 15 es la pieza memorable de todo
 - Cambios en `lib/games/frogger/*` (p. ej. pasar el listener a `window`), en el contrato `GameEngine` o en `registry.ts`.
 - CSS nuevo: el layout `has-pad` de SPEC 14 y el aspecto de SPEC 15 se aplican sin cambios.
 - Gestos sobre el canvas (deslizar para saltar). Decisión cerrada en SPEC 14.
-- Selector de skin en el pie: Frogger no tiene `skins: true` en `GAME_META`. Aparecerá solo cuando se implemente `specs/skins/04-skins-frogger.md`.
+- Selector de skin en el pie: Frogger no tiene `skins: true` en `GAME_META`. Aparecerá solo cuando se implemente `specs/17-skins-frogger.md`.
 - Pie táctil (`.touch-footer`) con objetivos de 44 px y texto de 9 px: es común a los cinco juegos y va en su propia spec (ver Risks).
 - Tamaño del HUD dibujado en el canvas (`HUD_FONT` 18 px → ~7,7 px a 344 px de ancho): es del motor.
 - Nav y footer del sitio (área `layout`).
@@ -180,7 +180,7 @@ Medidas esperadas (tomadas de Snake, que comparte layout y no tiene más control
 | Un motor futuro escucha en el `canvas` u otro elemento, y no en `document`/`window`                                                                      | Los eventos en `document` no bajan a los hijos. Se anota: los motores nuevos deben escuchar en `window` o en `document` (convención a recoger en `/add-game`).                                 |
 | El canvas a 344–396 px reduce las celdas de 40 px a ~17–20 px, y el HUD del canvas (18 px) a ~7,7–8,9 px: rana y textos pequeños                         | No se cambia el motor. En horizontal el canvas es aún menor (305 px). Si el usuario lo ve ilegible en su móvil real, va en una spec del motor (HUD más grande o mapa recortado).               |
 | El pie táctil tiene objetivos de 44 px de alto (`PAUSA` 77×44, `FIN` 57×44 a 360 px; `FIN` 47×44 a 667×375) y texto de 9 px, por debajo de 48 px / 12 px | Heredado de SPEC 14 y común a los cinco juegos. Se propone una spec propia para el pie (no se reabre aquí).                                                                                    |
-| Al implementarse `specs/skins/04-skins-frogger.md` aparecerá el selector de skin en el pie y lo estrechará                                               | Con `skins` el pie de Snake mide igual a 360 px (`Skin` 110×44) y no desborda. Se comprobará al implementar esa spec.                                                                          |
+| Al implementarse `specs/17-skins-frogger.md` aparecerá el selector de skin en el pie y lo estrechará                                               | Con `skins` el pie de Snake mide igual a 360 px (`Skin` 110×44) y no desborda. Se comprobará al implementar esa spec.                                                                          |
 | Nav del sitio en móvil: `Iniciar Sesión` 111×45, hamburguesa 57×41, rótulos de 9–11 px; `aside.av-mobile-panel` fuera de pantalla (right = 670 a 360 px) | Área `layout`, fuera de esta spec. No causa scroll horizontal hoy (`scrollWidth === innerWidth`). Se audita con `mobile-porter layout`.                                                        |
 | `(pointer: coarse)` en portátiles táctiles con teclado muestra el mando                                                                                  | Aceptado en SPEC 14. Con este cambio el teclado físico y el mando conviven en Frogger.                                                                                                         |
 
@@ -193,7 +193,7 @@ Medidas esperadas (tomadas de Snake, que comparte layout y no tiene más control
 - Botones de acción en Frogger, autorrepetición o gestos sobre el canvas.
 - Rediseño del pie táctil (objetivos de 44 px, texto de 9 px).
 - HUD del canvas más grande.
-- Selector de skin de Frogger (llega con `specs/skins/04-skins-frogger.md`).
+- Selector de skin de Frogger (llega con `specs/17-skins-frogger.md`).
 - Nav y footer del sitio.
 - Tests automatizados.
 

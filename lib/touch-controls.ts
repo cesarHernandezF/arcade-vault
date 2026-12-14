@@ -32,4 +32,11 @@ export const TOUCH_MAPS: Record<string, TouchMap> = {
     up: { code: "ArrowUp" },
     down: { code: "ArrowDown" },
   },
+  // Un salto de 1 celda por toque: sin `repeat` (el motor ignora `e.repeat`) y sin A ni B.
+  frogger: {
+    left: { code: "ArrowLeft" },
+    right: { code: "ArrowRight" },
+    up: { code: "ArrowUp" },
+    down: { code: "ArrowDown" },
+  },
 };

@@ -1,27 +1,10 @@
-import type { CreateEngine, GameEngine, GameEvents } from "@/lib/game-engine";
+import type { CreateEngine, EngineOptions, GameEngine, GameEvents } from "@/lib/game-engine";
+import { DEFAULT_SKIN, drawScanlines, isSkinId, type SkinId } from "@/lib/game-skins";
 import { checkGoal, checkRoadCollision, getSupport, isRiverRow } from "./collisions";
 import {
   CANVAS_H,
   CANVAS_W,
   CELL,
-  COLOR_BG,
-  COLOR_CARS,
-  COLOR_DANGER,
-  COLOR_FROG,
-  COLOR_GOAL_BG,
-  COLOR_GOAL_BORDER,
-  COLOR_HUD,
-  COLOR_HUD_DIM,
-  COLOR_LOG,
-  COLOR_LOG_LINE,
-  COLOR_OVERLAY,
-  COLOR_RIVER,
-  COLOR_ROAD,
-  COLOR_SAFE,
-  COLOR_TRUCK_BODY,
-  COLOR_TRUCK_CAB,
-  COLOR_TURTLE,
-  COLOR_TURTLE_SHELL,
   COLS,
   GAME_OVER_TEXT,
   GOAL_COUNT,
@@ -61,6 +44,7 @@ import {
 } from "./constants";
 import type { Direction, Entity, Frog, Lane } from "./entities";
 import { buildLanes, isTurtleSubmerged } from "./levels";
+import { FROGGER_SKINS, type FroggerSkin } from "./skins";
 type State = "ready" | "playing" | "gameover";
 const GAME_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "Enter"];
 const IGNORED_TARGETS = ["INPUT", "TEXTAREA", "BUTTON", "SELECT"];
@@ -84,10 +68,12 @@ const TURTLE_PERIOD_MS = TURTLE_VISIBLE_MS + TURTLE_SUBMERGED_MS;
 export const createEngine: CreateEngine = (
   canvas: HTMLCanvasElement,
   events: GameEvents,
+  options?: EngineOptions,
 ): GameEngine => {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No se pudo obtener el contexto 2D del canvas");
   const c: CanvasRenderingContext2D = ctx;
+  let skin: FroggerSkin = FROGGER_SKINS[isSkinId(options?.skin) ? options.skin : DEFAULT_SKIN];
   // ── Estado (vive en el closure) ────────────────────────────────────────────
   let lanes: Lane[] = [];
   let frog: Frog = newFrog();
@@ -290,16 +276,26 @@ export const createEngine: CreateEngine = (
     pendingDir = dir;
   };
   // ── Dibujo ─────────────────────────────────────────────────────────────────
+  // Ejecuta un dibujo con halo (solo si la skin tiene glow), aislado con save()/restore()
+  function withGlow(color: string, fn: () => void) {
+    c.save();
+    if (skin.effects.glow > 0) {
+      c.shadowColor = color;
+      c.shadowBlur = skin.effects.glow;
+    }
+    fn();
+    c.restore();
+  }
   function drawZones() {
     for (let row = 0; row < ROWS; row++) {
-      let color = COLOR_SAFE;
-      if (row >= 1 && row <= 6) color = COLOR_RIVER;
-      else if (row >= ROW_ROAD_TOP && row <= ROW_ROAD_BOT) color = COLOR_ROAD;
+      let color = skin.safe;
+      if (row >= 1 && row <= 6) color = skin.river;
+      else if (row >= ROW_ROAD_TOP && row <= ROW_ROAD_BOT) color = skin.road;
       c.fillStyle = color;
       c.fillRect(0, row * CELL, MAP_W, CELL);
     }
     // Marcas discontinuas entre carriles de carretera
-    c.strokeStyle = "rgba(255, 255, 255, 0.25)";
+    c.strokeStyle = skin.laneMark;
     c.lineWidth = 2;
     c.setLineDash([16, 16]);
     for (let row = ROW_ROAD_TOP + 1; row <= ROW_ROAD_BOT; row++) {
@@ -314,11 +310,13 @@ export const createEngine: CreateEngine = (
     for (let i = 0; i < GOAL_COUNT; i++) {
       const x = GOAL_STARTS[i] * CELL;
       const w = GOAL_WIDTH * CELL;
-      c.fillStyle = COLOR_GOAL_BG;
+      c.fillStyle = skin.goalBg;
       c.fillRect(x + 2, 2, w - 4, CELL - 4);
-      c.strokeStyle = COLOR_GOAL_BORDER;
-      c.lineWidth = 2;
-      c.strokeRect(x + 2, 2, w - 4, CELL - 4);
+      withGlow(skin.accent, () => {
+        c.strokeStyle = skin.accent;
+        c.lineWidth = 2;
+        c.strokeRect(x + 2, 2, w - 4, CELL - 4);
+      });
       if (goals[i]) drawFrogShape(x + CELL, CELL / 2, "up", false, 0.8);
     }
   }
@@ -327,28 +325,37 @@ export const createEngine: CreateEngine = (
     const y = lane.row * CELL;
     const w = e.width * CELL;
     if (e.type === "car") {
-      c.fillStyle = COLOR_CARS[lane.row % COLOR_CARS.length];
-      c.beginPath();
-      c.roundRect(x + 3, y + 7, w - 6, CELL - 14, 6);
-      c.fill();
-      c.fillStyle = "rgba(255,255,255,0.35)"; // parabrisas
+      const color = skin.cars[lane.row % skin.cars.length];
+      withGlow(color, () => {
+        c.fillStyle = color;
+        c.beginPath();
+        c.roundRect(x + 3, y + 7, w - 6, CELL - 14, 6);
+        c.fill();
+      });
+      c.fillStyle = skin.windshield;
       const wx = lane.dir === 1 ? x + w - 16 : x + 8;
       c.fillRect(wx, y + 11, 8, CELL - 22);
       drawWheels(x, y, w);
     } else if (e.type === "truck") {
       const cabW = CELL - 4;
       const bodyX = lane.dir === 1 ? x + 3 : x + cabW;
-      c.fillStyle = COLOR_TRUCK_BODY;
-      c.fillRect(bodyX, y + 6, w - cabW - 3, CELL - 12);
-      c.fillStyle = COLOR_TRUCK_CAB;
-      c.fillRect(lane.dir === 1 ? x + w - cabW : x + 3, y + 8, cabW - 3, CELL - 16);
+      withGlow(skin.truckBody, () => {
+        c.fillStyle = skin.truckBody;
+        c.fillRect(bodyX, y + 6, w - cabW - 3, CELL - 12);
+      });
+      withGlow(skin.truckCab, () => {
+        c.fillStyle = skin.truckCab;
+        c.fillRect(lane.dir === 1 ? x + w - cabW : x + 3, y + 8, cabW - 3, CELL - 16);
+      });
       drawWheels(x, y, w);
     } else if (e.type === "log") {
-      c.fillStyle = COLOR_LOG;
-      c.beginPath();
-      c.roundRect(x + 1, y + 6, w - 2, CELL - 12, 8);
-      c.fill();
-      c.strokeStyle = COLOR_LOG_LINE;
+      withGlow(skin.logLine, () => {
+        c.fillStyle = skin.log;
+        c.beginPath();
+        c.roundRect(x + 1, y + 6, w - 2, CELL - 12, 8);
+        c.fill();
+      });
+      c.strokeStyle = skin.logLine;
       c.lineWidth = 2;
       for (let k = 1; k < e.width * 2; k++) {
         const lx = x + (k * CELL) / 2;
@@ -358,35 +365,47 @@ export const createEngine: CreateEngine = (
         c.stroke();
       }
     } else {
-      for (let k = 0; k < e.width; k++) {
-        const cx = x + k * CELL + CELL / 2;
-        const cy = y + CELL / 2;
+      // Grupo de tortugas: un solo path (un fill y un stroke), para que el glow cueste una sombra
+      const cy = y + CELL / 2;
+      const cx = (k: number) => x + k * CELL + CELL / 2;
+      if (e.submerged) {
+        c.strokeStyle = skin.turtleSubmerged;
+        c.lineWidth = 2;
+        c.setLineDash([4, 4]);
         c.beginPath();
-        c.arc(cx, cy, 15, 0, Math.PI * 2);
-        if (e.submerged) {
-          c.strokeStyle = "rgba(47, 191, 91, 0.35)";
-          c.lineWidth = 2;
-          c.setLineDash([4, 4]);
-          c.stroke();
-          c.setLineDash([]);
-        } else {
-          c.fillStyle = COLOR_TURTLE;
-          c.fill();
-          c.strokeStyle = COLOR_TURTLE_SHELL; // escamas
-          c.lineWidth = 2;
-          c.beginPath();
-          c.arc(cx, cy, 8, 0, Math.PI * 2);
-          c.moveTo(cx - 15, cy);
-          c.lineTo(cx + 15, cy);
-          c.moveTo(cx, cy - 15);
-          c.lineTo(cx, cy + 15);
-          c.stroke();
+        for (let k = 0; k < e.width; k++) {
+          c.moveTo(cx(k) + 15, cy);
+          c.arc(cx(k), cy, 15, 0, Math.PI * 2);
         }
+        c.stroke();
+        c.setLineDash([]);
+      } else {
+        withGlow(skin.turtleShell, () => {
+          c.fillStyle = skin.turtle;
+          c.beginPath();
+          for (let k = 0; k < e.width; k++) {
+            c.moveTo(cx(k) + 15, cy);
+            c.arc(cx(k), cy, 15, 0, Math.PI * 2);
+          }
+          c.fill();
+        });
+        c.strokeStyle = skin.turtleShell; // escamas
+        c.lineWidth = 2;
+        c.beginPath();
+        for (let k = 0; k < e.width; k++) {
+          c.moveTo(cx(k) + 8, cy);
+          c.arc(cx(k), cy, 8, 0, Math.PI * 2);
+          c.moveTo(cx(k) - 15, cy);
+          c.lineTo(cx(k) + 15, cy);
+          c.moveTo(cx(k), cy - 15);
+          c.lineTo(cx(k), cy + 15);
+        }
+        c.stroke();
       }
     }
   }
   function drawWheels(x: number, y: number, w: number) {
-    c.fillStyle = "#111";
+    c.fillStyle = skin.wheel;
     for (const wx of [x + 10, x + w - 10]) {
       c.beginPath();
       c.arc(wx, y + 8, 4, 0, Math.PI * 2);
@@ -402,29 +421,32 @@ export const createEngine: CreateEngine = (
     c.rotate(
       dir === "up" ? 0 : dir === "right" ? Math.PI / 2 : dir === "down" ? Math.PI : -Math.PI / 2,
     );
-    c.fillStyle = COLOR_FROG;
-    if (jumping) {
-      // Patas extendidas durante el salto
-      for (const [lx, ly] of [
-        [-13, -9],
-        [13, -9],
-        [-13, 11],
-        [13, 11],
-      ]) {
-        c.beginPath();
-        c.ellipse(lx, ly, 6, 3.5, 0, 0, Math.PI * 2);
-        c.fill();
+    // Cuerpo y patas con halo; los ojos van aparte, sin él
+    withGlow(skin.fg, () => {
+      c.fillStyle = skin.fg;
+      if (jumping) {
+        // Patas extendidas durante el salto
+        for (const [lx, ly] of [
+          [-13, -9],
+          [13, -9],
+          [-13, 11],
+          [13, 11],
+        ]) {
+          c.beginPath();
+          c.ellipse(lx, ly, 6, 3.5, 0, 0, Math.PI * 2);
+          c.fill();
+        }
       }
-    }
-    c.beginPath();
-    c.ellipse(0, 0, 12, 14, 0, 0, Math.PI * 2); // cuerpo (24 × 28 mirando hacia arriba)
-    c.fill();
+      c.beginPath();
+      c.ellipse(0, 0, 12, 14, 0, 0, Math.PI * 2); // cuerpo (24 × 28 mirando hacia arriba)
+      c.fill();
+    });
     for (const ex of [-6, 6]) {
-      c.fillStyle = "#fff";
+      c.fillStyle = skin.eyeWhite;
       c.beginPath();
       c.arc(ex, -9, 4, 0, Math.PI * 2);
       c.fill();
-      c.fillStyle = "#000";
+      c.fillStyle = skin.pupil;
       c.beginPath();
       c.arc(ex, -10, 2, 0, Math.PI * 2);
       c.fill();
@@ -442,27 +464,27 @@ export const createEngine: CreateEngine = (
     drawFrogShape(col * CELL + CELL / 2, row * CELL + CELL / 2, facing, frog.animating);
   }
   function drawHud() {
-    c.fillStyle = COLOR_BG;
+    c.fillStyle = skin.bg;
     c.fillRect(0, 0, CANVAS_W, HUD_H);
-    c.fillStyle = COLOR_HUD;
+    c.fillStyle = skin.hud;
     c.font = HUD_FONT;
     c.textBaseline = "middle";
     c.textAlign = "left";
     c.fillText(`Score: ${score}`, HUD_PAD, 16);
     c.textAlign = "center";
     c.fillText(`Nivel: ${level}`, CANVAS_W / 2, 16);
-    // Vidas: un círculo verde por vida, arriba a la derecha
-    c.fillStyle = COLOR_FROG;
+    // Vidas: un círculo por vida, arriba a la derecha
+    c.fillStyle = skin.fg;
     for (let i = 0; i < lives; i++) {
       c.beginPath();
       c.arc(CANVAS_W - HUD_PAD - 8 - i * 22, 16, 8, 0, Math.PI * 2);
       c.fill();
     }
-    // Barra de tiempo: verde → amarillo → rojo
+    // Barra de tiempo: la longitud es la codificación principal; el color avisa (fg → warn → danger)
     const ratio = Math.max(0, Math.min(1, timeLeft / roundSeconds(level)));
-    c.fillStyle = "rgba(255,255,255,0.12)";
+    c.fillStyle = skin.timerTrack;
     c.fillRect(MAP_X, HUD_H - 10, MAP_W, 6);
-    c.fillStyle = ratio > 0.5 ? COLOR_FROG : ratio > 0.25 ? "#ffd23b" : COLOR_DANGER;
+    c.fillStyle = ratio > 0.5 ? skin.fg : ratio > 0.25 ? skin.timerWarn : skin.danger;
     c.fillRect(MAP_X, HUD_H - 10, MAP_W * ratio, 6);
   }
   function drawCenteredText(text: string, font: string, color: string, y: number) {
@@ -472,7 +494,7 @@ export const createEngine: CreateEngine = (
   }
   function draw() {
     c.globalAlpha = 1;
-    c.fillStyle = COLOR_BG;
+    c.fillStyle = skin.bg;
     c.fillRect(0, 0, CANVAS_W, CANVAS_H);
     c.save();
     c.translate(MAP_X, MAP_Y);
@@ -488,17 +510,20 @@ export const createEngine: CreateEngine = (
     c.textAlign = "center";
     c.textBaseline = "middle";
     if (state === "ready") {
-      c.fillStyle = COLOR_OVERLAY;
+      c.fillStyle = skin.overlay;
       c.fillRect(0, CANVAS_H / 2 - 30, CANVAS_W, 60);
-      drawCenteredText(READY_TEXT, READY_FONT, COLOR_HUD, CANVAS_H / 2);
+      drawCenteredText(READY_TEXT, READY_FONT, skin.hud, CANVAS_H / 2);
     }
     if (state === "gameover") {
-      c.fillStyle = COLOR_OVERLAY;
+      c.fillStyle = skin.overlay;
       c.fillRect(0, 0, CANVAS_W, CANVAS_H);
-      drawCenteredText(GAME_OVER_TEXT, OVERLAY_TITLE_FONT, COLOR_DANGER, CANVAS_H / 2 - 20);
-      drawCenteredText(`PUNTAJE: ${score}`, OVERLAY_SCORE_FONT, COLOR_HUD, CANVAS_H / 2 + 40);
-      drawCenteredText(RESTART_HINT, OVERLAY_HINT_FONT, COLOR_HUD_DIM, CANVAS_H / 2 + 72);
+      withGlow(skin.danger, () =>
+        drawCenteredText(GAME_OVER_TEXT, OVERLAY_TITLE_FONT, skin.title, CANVAS_H / 2 - 20),
+      );
+      drawCenteredText(`PUNTAJE: ${score}`, OVERLAY_SCORE_FONT, skin.hud, CANVAS_H / 2 + 40);
+      drawCenteredText(RESTART_HINT, OVERLAY_HINT_FONT, skin.hudDim, CANVAS_H / 2 + 72);
     }
+    if (skin.effects.scanlines) drawScanlines(c, CANVAS_W, CANVAS_H);
   }
   // ── Bucle principal ────────────────────────────────────────────────────────
   function loop(ts: number) {
@@ -546,6 +571,12 @@ export const createEngine: CreateEngine = (
     endGame() {
       if (destroyed) return;
       endGame();
+      if (paused) draw();
+    },
+    setSkin(id: SkinId) {
+      if (destroyed || !isSkinId(id)) return;
+      skin = FROGGER_SKINS[id];
+      // Con el bucle en marcha el siguiente frame ya usa la skin nueva
       if (paused) draw();
     },
     destroy() {

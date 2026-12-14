@@ -1,11 +1,11 @@
 ---
 name: project-skins-frogger
-description: Paletas hex y ratios WCAG propuestas para los skins de Frogger (specs/skins/04-skins-frogger.md, 2026-12-14), decisión del usuario pendiente
+description: Paletas hex y ratios WCAG propuestas para los skins de Frogger (specs/17-skins-frogger.md, 2026-12-14), decisión del usuario pendiente
 metadata:
   type: project
 ---
 
-Frogger: spec `specs/skins/04-skins-frogger.md` (SPEC SKINS 04), Borrador, 2026-12-14. Decisión del usuario: pendiente (actualizar al saberla).
+Frogger: spec `specs/17-skins-frogger.md` (SPEC SKINS 04), Borrador, 2026-12-14. Decisión del usuario: pendiente (actualizar al saberla).
 
 - Sin sprites (todo formas): solo colores + efectos. 26 colores a mano (constants.ts:58–75 + 8 literales en engine.ts). GAME_META.frogger no existía: añadir `{ skins: true }`.
 - clasico: road #0b0b10, river #0a2a5e, safe #0d3b1e, goalBg #14532d, borde #ffd700, rana #39ff14, bg #05050a, hud #e6f1ff, hudDim #8a9bb5, danger/título #ff3366. Heredados < mínimo: zonas L>0.0109, tronco/río 1.88, sumergida 1.86, carriles 2.16, GAME OVER 2.60 sobre ojo blanco.

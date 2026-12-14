@@ -54,25 +54,6 @@ export const OVERLAY_TITLE_FONT = "bold 48px monospace";
 export const OVERLAY_SCORE_FONT = "22px monospace";
 export const OVERLAY_HINT_FONT = "16px monospace";
 export const READY_FONT = "bold 24px monospace";
-// Colores (clásico)
-export const COLOR_ROAD = "#0b0b10";
-export const COLOR_RIVER = "#0a2a5e";
-export const COLOR_SAFE = "#0d3b1e";
-export const COLOR_GOAL_BG = "#14532d";
-export const COLOR_GOAL_BORDER = "#ffd700";
-export const COLOR_FROG = "#39ff14";
-export const COLOR_BG = "#05050a"; // márgenes laterales del canvas
-export const COLOR_HUD = "#e6f1ff";
-export const COLOR_HUD_DIM = "#8a9bb5";
-export const COLOR_OVERLAY = "rgba(0, 0, 0, 0.72)";
-export const COLOR_DANGER = "#ff3366";
-export const COLOR_CARS = ["#ff3b3b", "#ffd23b", "#3b8bff"]; // por carril
-export const COLOR_TRUCK_BODY = "#8d96a3";
-export const COLOR_TRUCK_CAB = "#d9dee5";
-export const COLOR_LOG = "#7a4a21";
-export const COLOR_LOG_LINE = "#4e2d12";
-export const COLOR_TURTLE = "#2fbf5b";
-export const COLOR_TURTLE_SHELL = "#1b7a3a";
 // Hitbox de la rana contra vehículos: se reduce 0.2 celdas por lado para no ser injusto
 export const FROG_HIT_INSET = 0.2;
 // Textos
