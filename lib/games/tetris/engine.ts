@@ -1,4 +1,5 @@
-import type { CreateEngine, GameEngine, GameEvents } from "@/lib/game-engine";
+import type { CreateEngine, EngineOptions, GameEngine, GameEvents } from "@/lib/game-engine";
+import { DEFAULT_SKIN, isSkinId, type SkinId } from "@/lib/game-skins";
 import {
   clearLines,
   collide,
@@ -41,11 +42,12 @@ const CONTROLS = ["← →   MOVER", "↑ / X  ROTAR", "↓     BAJAR", "ESPACIO
 export const createEngine: CreateEngine = (
   canvas: HTMLCanvasElement,
   events: GameEvents,
+  options?: EngineOptions,
 ): GameEngine => {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No se pudo obtener el contexto 2D del canvas");
   const c: CanvasRenderingContext2D = ctx;
-  const skin: TetrisSkin = TETRIS_SKINS.clasico;
+  let skin: TetrisSkin = TETRIS_SKINS[isSkinId(options?.skin) ? options.skin : DEFAULT_SKIN];
   // ── Estado (vive en el closure) ────────────────────────────────────────────
   let board: Board = createBoard();
   let current: Piece = randomPiece();
@@ -355,6 +357,11 @@ export const createEngine: CreateEngine = (
       state = "gameover";
       events.onGameOver(score);
       if (paused) draw();
+    },
+    setSkin(id: SkinId) {
+      if (destroyed || !isSkinId(id)) return;
+      skin = TETRIS_SKINS[id];
+      if (paused) draw(); // en marcha, el siguiente frame ya usa la skin nueva
     },
     destroy() {
       destroyed = true;
