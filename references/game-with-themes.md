@@ -16,3 +16,4 @@ Lo mantiene el agente `skin-designer` (un juego por ejecución). No lo reordenes
 | tetris     | —       | —    | —     | Sin skins | —    | —     |
 | arkanoid   | ✓       | ✓    | ✓     | Implementado | `specs/13-skins-arkanoid.md` | 2026-12-07 |
 | snake      | ✓       | ✓    | ✓     | Implementado | `specs/12-skins-snake.md` | 2026-12-07 |
+| frogger    | ✓       | ✓    | ✓     | Implementado | `specs/17-skins-frogger.md` | 2026-12-14 |

@@ -16,3 +16,4 @@ Referencia: `specs/14-controles-tactiles-moviles.md`.
 | jugar-tetris     | `/juegos/tetris/jugar`     | Implementado | —         | `specs/14-controles-tactiles-moviles.md` | 2026-12-07 |
 | jugar-arkanoid   | `/juegos/arkanoid/jugar`   | Implementado | —         | `specs/14-controles-tactiles-moviles.md` | 2026-12-07 |
 | jugar-snake      | `/juegos/snake/jugar`      | Implementado | —         | `specs/14-controles-tactiles-moviles.md` | 2026-12-07 |
+| jugar-frogger    | `/juegos/frogger/jugar`    | Implementado | Pendiente: `input` del modal de fin de partida a 14 px (< 16 px), heredado de los cinco juegos | `specs/16-mobile-jugar-frogger.md` | 2026-12-14 |

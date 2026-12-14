@@ -1,4 +1,5 @@
-- [Criterios comunes de skins](skins-criterios-comunes.md) — decisiones del sistema base y roles de color neon/retro a reutilizar
-- [Skins Asteroides](project_skins_asteroides.md) — paletas hex y ratios mínimas (2026-12-07), implementado
-- [Skins Arkanoid](project_skins_arkanoid.md) — formas vs sprites, paletas y ratios (2026-12-07), decisión pendiente
-- [Skins Snake](project_skins_snake.md) — fósforo verde, tinte de frutas, ratios (2026-12-07), decisión pendiente
+- [Criterios comunes de skins](skins-criterios-comunes.md) — sistema base, roles neon/retro, fósforos usados, numeración SPEC SKINS (siguiente 05)
+- [Skins Asteroides](project_skins_asteroides.md) — ámbar, paletas y ratios, implementado (specs/11)
+- [Skins Snake](project_skins_snake.md) — fósforo verde, tinte de frutas, implementado (specs/12)
+- [Skins Arkanoid](project_skins_arkanoid.md) — formas vs sprites, blanco-azulado, implementado (specs/13)
+- [Skins Frogger](project_skins_frogger.md) — aguamarina, plataformas apagadas, ratios (2026-12-14), decisión pendiente
